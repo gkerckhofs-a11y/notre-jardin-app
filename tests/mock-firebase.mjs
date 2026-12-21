@@ -9,3 +9,5 @@ function emit(){for(const {ref,cb} of [...listeners]){if(ref.collection){let doc
 export const onSnapshot=(ref,...args)=>{const entry={ref,cb:typeof args[0]==='function'?args[0]:args[1]};listeners.push(entry);queueMicrotask(emit);return()=>{let i=listeners.indexOf(entry);if(i>=0)listeners.splice(i,1)}};
 export const setDoc=async(r,v)=>{db.set(r.path,v);emit()},deleteDoc=async r=>{db.delete(r.path);emit()},runTransaction=async(_,fn)=>fn({get:async r=>ds(r),set:(r,v)=>{db.set(r.path,v);emit()}});
 window.mockPut=async(path,v)=>setDoc(doc(db,path),v);
+
+export const getFunctions=()=>({}),httpsCallable=()=>async data=>{window.lastAiRequest=data;return {data:{title:'Séance fictive',intro:'Intro fictive',facts:['Fait fictif'],quiz:[{q:'Question ?',choices:['A','B','C'],answer:0,why:'Explication fictive'}],debate:['Question 1','Question 2'],activity:'Activité',sources:[{title:'Source',uri:'https://example.invalid'}]}}};
