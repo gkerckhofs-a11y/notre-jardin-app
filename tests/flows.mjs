@@ -5,7 +5,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 const temp=await fs.mkdtemp(path.join(os.tmpdir(),'jardin-flow-'));
 try{
- for(const name of ['crypto.mjs','attentions.mjs','experience.mjs'])await fs.copyFile(new URL('../src/'+name,import.meta.url),path.join(temp,name));
+ for(const name of ['crypto.mjs','attentions.mjs','experience.mjs','refuge.mjs','refuge-ui.mjs'])await fs.copyFile(new URL('../src/'+name,import.meta.url),path.join(temp,name));
  let source=await fs.readFile(new URL('../src/main.js',import.meta.url),'utf8');
  source=source.replaceAll(/from 'firebase\/(?:app|auth|firestore)'/g,"from './mock.mjs'").replace('const config=__FIREBASE_CONFIG__;','const config={};');
  source+="\nwindow.audit={state:()=>({stage,page,weather,garden,events,connected}),seal:async(p,author,v)=>({author,...await seal(key,p,author,v),updatedAt:{toDate:()=>new Date()}}),act:dataset=>document.clickHandler({target:{closest:()=>({dataset})}}),input:(id,value)=>{document.querySelector('#'+id).value=value;document.inputHandler({target:{id,value}})}};";
@@ -34,6 +34,12 @@ try{
  await click({go:'memories'});a.input('memtext','Brouillon fictif');await mockPut('events/remote',await a.seal('events/remote','bob',{kind:'message',room:'refuge',text:'Fictif reçu'}));await delay();assert(view().includes('Brouillon fictif'));
  await mockPut('events/corrupt',{author:'bob',iv:'0123456789ABCDEF',cipher:'A'.repeat(44),updatedAt:{toDate:()=>new Date()}});await delay();assert(view().includes('Certains échanges illisibles'));assert(a.state().events.some(e=>e.text==='Fictif reçu'));
  await mockPut('events/new',await a.seal('events/new','bob',{kind:'message',room:'refuge',text:'Encore un test'}));await delay();assert(a.state().events.some(e=>e.text==='Encore un test'));
+ await click({room:'refuge'});await click({refugeTab:'invites'});assert(view().includes('Proposer un moment à deux'));
+ await click({refugeType:'pause'});a.input('refuge-note','Pause fictive');await click({act:'refuge-invite'});assert(view().includes('Pause fictive'));assert(a.state().events.some(e=>e.refuge?.type==='pause'));
+ const incoming={kind:'message',room:'refuge',text:'Invitation test',refuge:{version:1,kind:'invite',type:'talk',note:'Invitation fictive',at:null}};
+ await mockPut('events/remote-invite',await a.seal('events/remote-invite','bob',incoming));await delay();assert(view().includes('Invitation fictive'));await click({refugeReply:'accept',target:'remote-invite'});assert(view().includes('Acceptée'));
+ await click({refugeReply:'close',target:'remote-invite'});assert(view().includes('Terminée'));
+ await click({refugeTab:'exercises'});await click({refugeExercise:'reconnect'});assert(view().includes('Vérifier le moment'));await click({act:'refuge-next-step'});assert(view().includes('Reconnaître sa part'));await click({starter:'Je reconnais que…'});assert(view().includes('Je reconnais que…'));assert(view().includes('Nos mots'));
  await click({act:'lock'});assert.equal(a.state().stage,'locked');assert.equal(a.state().events.length,0);
  console.log('PASS simulated UI flows: unlock, dual mood, garden reward, attentions, per-room drafts, memory draft, corrupted document, lock');
 }finally{await fs.rm(temp,{recursive:true,force:true})}

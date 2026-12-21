@@ -33,3 +33,5 @@ console.log('PASS attention types, validation, history, notifications and encryp
 
 await import("./experience.mjs");
 await import("./flows.mjs");
+
+await import("./refuge.mjs");

@@ -1,3 +1,4 @@
+import {parseRefuge} from './refuge.mjs';
 export const attentions=Object.freeze({
  love:Object.freeze({emoji:'❤️',label:'Amour',example:'J’ai adoré ce moment avec toi.'}),
  gratitude:Object.freeze({emoji:'🙏',label:'Reconnaissance',example:'Merci d’avoir pris le temps de m’aider.'}),
@@ -17,7 +18,8 @@ export function safeEvent(v,rooms){
   return attentionEvent(v.type,v.text);
  }
  if(!['message','memory','dream'].includes(v.kind)||typeof v.text!=='string'||v.text.length>4000||v.kind==='message'&&!Object.hasOwn(rooms,v.room))throw Error('Événement invalide');
- return {kind:v.kind,room:v.room,text:v.text};
+ const refuge=v.kind==='message'&&v.room==='refuge'?parseRefuge(v.refuge):null;
+ return {kind:v.kind,room:v.room,text:v.text,...(refuge?{refuge}:{})};
 }
 export function receivedAttentions(events,uid){return events.filter(e=>e.kind==='attention'&&e.uid!==uid);}
 export function newReceivedAttentions(events,uid,seen,initialized){
