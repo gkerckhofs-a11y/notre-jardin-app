@@ -5,10 +5,10 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 const temp=await fs.mkdtemp(path.join(os.tmpdir(),'jardin-flow-'));
 try{
- for(const name of ['crypto.mjs','attentions.mjs','experience.mjs','refuge.mjs','refuge-ui.mjs','library.mjs','library-ui.mjs','boudoir.mjs','boudoir-ui.mjs'])await fs.copyFile(new URL('../src/'+name,import.meta.url),path.join(temp,name));
+ for(const name of ['crypto.mjs','attentions.mjs','experience.mjs','refuge.mjs','refuge-ui.mjs','library.mjs','library-ui.mjs','boudoir.mjs','boudoir-ui.mjs','ai-ui.mjs','ai-data.mjs'])await fs.copyFile(new URL('../src/'+name,import.meta.url),path.join(temp,name));
  let source=await fs.readFile(new URL('../src/main.js',import.meta.url),'utf8');
- source=source.replaceAll(/from 'firebase\/(?:app|auth|firestore)'/g,"from './mock.mjs'").replace('const config=__FIREBASE_CONFIG__;','const config={};').replace('__JARDIN_VAPID_KEY__',"''");
- source+="\nwindow.audit={state:()=>({stage,page,weather,garden,events,connected}),recovery:()=>recoveryCode,seal:async(p,author,v)=>({author,...await seal(key,p,author,v),updatedAt:((timestamp)=>({toDate:()=>new Date(timestamp)}))(Date.now())}),act:dataset=>document.clickHandler({target:{closest:()=>({dataset})}}),input:(id,value)=>{document.querySelector('#'+id).value=value;document.inputHandler({target:{id,value}})}};";
+ source=source.replaceAll(/from 'firebase\/(?:app|auth|firestore|functions)'/g,"from './mock.mjs'").replace('const config=__FIREBASE_CONFIG__;','const config={};').replace('__JARDIN_VAPID_KEY__',"''").replace('__JARDIN_AI_ENABLED__','true');
+ source+="\nwindow.audit={state:()=>({stage,page,weather,garden,events,connected}),recovery:()=>recoveryCode,seal:async(p,author,v)=>({author,...await seal(key,p,author,v),updatedAt:((timestamp)=>({toDate:()=>new Date(timestamp)}))(Date.now())}),act:dataset=>document.clickHandler({target:{closest:()=>({dataset})}}),input:(id,value)=>{document.querySelector('#'+id).value=value;document.inputHandler({target:{id,value,checked:value}})}};";
  await fs.writeFile(path.join(temp,'main.mjs'),source);
  await fs.copyFile(new URL('./mock-firebase.mjs',import.meta.url),path.join(temp,'mock.mjs'));
  globalThis.window=globalThis;window.scrollTo=()=>{};
@@ -42,6 +42,8 @@ try{
  await click({refugeReply:'close',target:'remote-invite'});await until(()=>view().includes('Terminée'),'Invitation clôturée et synchronisée');
  await click({refugeTab:'exercises'});await click({refugeExercise:'reconnect'});assert(view().includes('Vérifier le moment'));await click({act:'refuge-next-step'});assert(view().includes('Reconnaître sa part'));await click({starter:'Je reconnais que…'});assert(view().includes('Je reconnais que…'));assert(view().includes('Nos mots'));
  await click({room:'library'});assert(view().includes('Notre arbre des découvertes'));
+ await click({act:'ai-toggle'});assert(view().includes('Le café culturel'));assert(view().includes('La grande exploration'));await click({aiMode:'explore'});await click({aiTopic:'0'});a.input('ai-consent',true);await click({act:'ai-generate'});assert(view().includes('Séance fictive'));assert.deepEqual(window.lastAiRequest,{room:'library',mode:'explore',topic:'Histoire',question:'',consent:true});await click({aiAnswer:'0:0'});assert(view().includes('Explication fictive'));await click({act:'ai-share'});await until(()=>a.state().events.some(e=>e.ai?.result.title==='Séance fictive'),'Séance IA chiffrée reçue');await click({act:'ai-toggle'});
+ 
  await click({libraryTopic:'tango'});assert(view().includes('Le tango, un langage à deux'));await click({libraryAnswer:'0'});assert(view().includes('Bien vu'));await click({act:'library-next'});assert(view().includes('2/2'));
  a.input('library-note','Découverte fictive');await click({libraryTopic:'moon'});assert(!view().includes('Découverte fictive'));await click({libraryTopic:'tango'});assert(view().includes('Découverte fictive'));
  await click({act:'library-note'});assert(view().includes('Découverte fictive'));assert(a.state().events.some(e=>e.library?.topic==='tango'));

@@ -1,3 +1,4 @@
+import {parseAi} from './ai-data.mjs';
 import {parseBoudoir} from './boudoir.mjs';
 import {parseLibrary} from './library.mjs';
 import {parseRefuge} from './refuge.mjs';
@@ -23,7 +24,8 @@ export function safeEvent(v,rooms){
  const refuge=v.kind==='message'&&v.room==='refuge'?parseRefuge(v.refuge):null;
  const library=v.kind==='message'&&v.room==='library'?parseLibrary(v.library):null;
  const boudoir=v.kind==='message'&&v.room==='boudoir'?parseBoudoir(v.boudoir):null;
- return {kind:v.kind,room:v.room,text:v.text,...(refuge?{refuge}:{}),...(library?{library}:{}),...(boudoir?{boudoir}:{})};
+ const ai=v.kind==='message'?parseAi(v.ai):null;
+ return {kind:v.kind,room:v.room,text:v.text,...(ai?{ai}:{}),...(refuge?{refuge}:{}),...(library?{library}:{}),...(boudoir?{boudoir}:{})};
 }
 export function receivedAttentions(events,uid){return events.filter(e=>e.kind==='attention'&&e.uid!==uid);}
 export function newReceivedAttentions(events,uid,seen,initialized){

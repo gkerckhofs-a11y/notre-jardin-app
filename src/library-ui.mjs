@@ -1,7 +1,7 @@
-import {topics,topicById,weeklyTopic,completedCount} from './library.mjs';
+import {topics,topicById,weeklyTopic,totalDiscoveries} from './library.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function libraryHeader(state,g){
- const count=completedCount(g.learning);
+ const count=totalDiscoveries(g);
  return '<div class="refuge-hero library-hero"><div><h2>La Bibliothèque</h2><p>Une curiosité partagée, un nouveau regard sur le monde.</p></div><img src="plants/oak.webp" alt=""></div>'+
  '<nav class="refuge-tabs" aria-label="La Bibliothèque">'+[['discover','Découvrir'],['notebook','Carnet'],['dialogue','Dialogue']].map(([id,label])=>'<button data-library-tab="'+id+'" class="'+(id===state.pane?'active':'')+'" aria-pressed="'+(id===state.pane)+'">'+label+'</button>').join('')+'</nav>'+
  '<div class="library-growth"><img src="plants/oak.webp" alt=""><div><strong>Notre arbre des découvertes</strong><p class="sub">'+count+' sujets explorés à deux · '+(count>=3?'Chêne débloqué dans le jardin !':'Un chêne après trois sujets partagés.')+'</p><div class="library-progress" role="progressbar" aria-valuenow="'+Math.min(count,3)+'" aria-valuemin="0" aria-valuemax="3"><span style="width:'+Math.min(count/3*100,100)+'%"></span></div></div></div>';
