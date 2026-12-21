@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+const temp=await fs.mkdtemp(path.join(os.tmpdir(),'jardin-flow-'));
+try{
+ for(const name of ['crypto.mjs','attentions.mjs','experience.mjs'])await fs.copyFile(new URL('../src/'+name,import.meta.url),path.join(temp,name));
+ let source=await fs.readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ source=source.replaceAll(/from 'firebase\/(?:app|auth|firestore)'/g,"from './mock.mjs'").replace('const config=__FIREBASE_CONFIG__;','const config={};');
+ source+="\nwindow.audit={state:()=>({stage,page,weather,garden,events,connected}),seal:async(p,author,v)=>({author,...await seal(key,p,author,v),updatedAt:{toDate:()=>new Date()}}),act:dataset=>document.clickHandler({target:{closest:()=>({dataset})}}),input:(id,value)=>{document.querySelector('#'+id).value=value;document.inputHandler({target:{id,value}})}};";
+ await fs.writeFile(path.join(temp,'main.mjs'),source);
+ await fs.copyFile(new URL('./mock-firebase.mjs',import.meta.url),path.join(temp,'mock.mjs'));
+ globalThis.window=globalThis;window.scrollTo=()=>{};
+ const nodes=new Map();
+ class Node {
+  constructor(id){this.id=id;this.value='';this.textContent='';this.classList={add(){},remove(){}};this.style={removeProperty(){}}}
+  set innerHTML(v){this.html=v;if(this.id==='#view'){const m=v.match(/<textarea id="memtext"[^>]*>([^<]*)<\/textarea>/);if(nodes.has('#memtext'))nodes.get('#memtext').value=m?.[1]??''}}
+  get innerHTML(){return this.html||''}
+ }
+ globalThis.document={querySelector:id=>{if(!nodes.has(id))nodes.set(id,new Node(id));return nodes.get(id)},activeElement:null,addEventListener:(type,fn)=>document[type+'Handler']=fn};
+ const delay=()=>new Promise(r=>setTimeout(r,70));
+ await import(pathToFileURL(path.join(temp,'main.mjs')));await delay();
+ const a=window.audit,click=async d=>{await a.act(d);await delay()},view=()=>document.querySelector('#view').innerHTML;
+ assert(view().includes('Se connecter avec Google'));
+ await click({act:'login'});assert(view().includes('Créer notre clé'));
+ await click({act:'createKey'});assert(view().includes('Conservez votre clé'));
+ await click({act:'finishKey'});assert.equal(a.state().stage,'ready');
+ await click({go:'weather'});await click({choice:'mood:0'});await click({choice:'love:6'});a.input('note','note fictive');await click({act:'weather'});assert(view().includes('Tempête'));
+ await mockPut('moods/bob',await a.seal('moods/bob','bob',{mood:0,love:0,need:5,note:''}));await delay();assert.equal(a.state().garden.growth,0);
+ await click({go:'weather'});await click({choice:'love:0'});await click({act:'weather'});await delay();assert.equal(a.state().garden.growth,1);
+ await click({go:'attentions'});await click({attention:'gratitude'});a.input('attention-note','Merci fictif');await click({act:'send-attention'});assert(view().includes('Merci fictif'));
+ await click({room:'refuge'});a.input('message','Test fictif');await click({room:'library'});await click({room:'refuge'});assert(view().includes('Test fictif'));await click({act:'send'});assert(view().includes('Test fictif'));
+ await click({go:'memories'});a.input('memtext','Brouillon fictif');await mockPut('events/remote',await a.seal('events/remote','bob',{kind:'message',room:'refuge',text:'Fictif reçu'}));await delay();assert(view().includes('Brouillon fictif'));
+ await mockPut('events/corrupt',{author:'bob',iv:'0123456789ABCDEF',cipher:'A'.repeat(44),updatedAt:{toDate:()=>new Date()}});await delay();assert(view().includes('Certains échanges illisibles'));assert(a.state().events.some(e=>e.text==='Fictif reçu'));
+ await mockPut('events/new',await a.seal('events/new','bob',{kind:'message',room:'refuge',text:'Encore un test'}));await delay();assert(a.state().events.some(e=>e.text==='Encore un test'));
+ await click({act:'lock'});assert.equal(a.state().stage,'locked');assert.equal(a.state().events.length,0);
+ console.log('PASS simulated UI flows: unlock, dual mood, garden reward, attentions, per-room drafts, memory draft, corrupted document, lock');
+}finally{await fs.rm(temp,{recursive:true,force:true})}
