@@ -5,10 +5,10 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 const temp=await fs.mkdtemp(path.join(os.tmpdir(),'jardin-flow-'));
 try{
- for(const name of ['crypto.mjs','attentions.mjs','experience.mjs','refuge.mjs','refuge-ui.mjs','library.mjs','library-ui.mjs'])await fs.copyFile(new URL('../src/'+name,import.meta.url),path.join(temp,name));
+ for(const name of ['crypto.mjs','attentions.mjs','experience.mjs','refuge.mjs','refuge-ui.mjs','library.mjs','library-ui.mjs','boudoir.mjs','boudoir-ui.mjs'])await fs.copyFile(new URL('../src/'+name,import.meta.url),path.join(temp,name));
  let source=await fs.readFile(new URL('../src/main.js',import.meta.url),'utf8');
  source=source.replaceAll(/from 'firebase\/(?:app|auth|firestore)'/g,"from './mock.mjs'").replace('const config=__FIREBASE_CONFIG__;','const config={};').replace('__JARDIN_VAPID_KEY__',"''");
- source+="\nwindow.audit={state:()=>({stage,page,weather,garden,events,connected}),seal:async(p,author,v)=>({author,...await seal(key,p,author,v),updatedAt:((timestamp)=>({toDate:()=>new Date(timestamp)}))(Date.now())}),act:dataset=>document.clickHandler({target:{closest:()=>({dataset})}}),input:(id,value)=>{document.querySelector('#'+id).value=value;document.inputHandler({target:{id,value}})}};";
+ source+="\nwindow.audit={state:()=>({stage,page,weather,garden,events,connected}),recovery:()=>recoveryCode,seal:async(p,author,v)=>({author,...await seal(key,p,author,v),updatedAt:((timestamp)=>({toDate:()=>new Date(timestamp)}))(Date.now())}),act:dataset=>document.clickHandler({target:{closest:()=>({dataset})}}),input:(id,value)=>{document.querySelector('#'+id).value=value;document.inputHandler({target:{id,value}})}};";
  await fs.writeFile(path.join(temp,'main.mjs'),source);
  await fs.copyFile(new URL('./mock-firebase.mjs',import.meta.url),path.join(temp,'mock.mjs'));
  globalThis.window=globalThis;window.scrollTo=()=>{};
@@ -26,7 +26,7 @@ try{
  assert(view().includes('Se connecter avec Google'));
  await click({act:'login'});assert(view().includes('Créer notre clé'));
  await click({act:'createKey'});assert(view().includes('Conservez votre clé'));
- await click({act:'finishKey'});assert.equal(a.state().stage,'ready');
+ await click({act:'finishKey'});assert.equal(a.state().stage,'ready');const original=a.recovery();assert(original.length===43);assert(view().includes('Notre phrase secrète'));
  await click({go:'weather'});await click({choice:'mood:0'});await click({choice:'love:6'});a.input('note','note fictive');await click({act:'weather'});assert(view().includes('Tempête'));
  await mockPut('moods/bob',await a.seal('moods/bob','bob',{mood:0,love:0,need:5,note:''}));await delay();assert.equal(a.state().garden.growth,0);
  await click({go:'weather'});await click({choice:'love:0'});await click({act:'weather'});await delay();assert.equal(a.state().garden.growth,1);
@@ -47,6 +47,20 @@ try{
  await click({act:'library-note'});assert(view().includes('Découverte fictive'));assert(a.state().events.some(e=>e.library?.topic==='tango'));
  await click({libraryTab:'discover'});await click({act:'library-explore'});assert(a.state().garden.learning.tango.includes('alice'));await click({act:'library-explore'});assert.equal(a.state().garden.learning.tango.length,1);
  await click({libraryDiscuss:'tango'});assert(view().includes('Dans une danse à deux'));
- await click({act:'lock'});assert.equal(a.state().stage,'locked');assert.equal(a.state().events.length,0);
+ await click({room:'boudoir'});assert(view().includes('Une étincelle à deux'));
+ await click({boudoirCategory:'Tendresse'});assert(view().includes('Une danse rien qu’à nous'));await click({boudoirPropose:'danse'});assert(view().includes('Partager une envie'));a.input('boudoir-note','Invitation fictive');await click({act:'boudoir-send'});await until(()=>view().includes('Invitation fictive'),'Boudoir proposition synchronisée');
+ const bi={kind:'message',room:'boudoir',text:'Envie fictive',boudoir:{version:1,kind:'invite',challenge:'custom',note:'Envie fictive'}};
+ await mockPut('events/boudoir-remote',await a.seal('events/boudoir-remote','bob',bi));await until(()=>view().includes('Envie fictive'),'Boudoir invitation reçue');
+ await click({boudoirReply:'decline',target:'boudoir-remote'});await until(()=>a.state().events.some(e=>e.boudoir?.action==='decline'),'Boudoir réponse prudente');
+ await click({boudoirTab:'dialogue'});a.input('message','Petit mot fictif');await click({act:'send'});await until(()=>view().includes('Petit mot fictif'),'Boudoir dialogue');
+ await click({go:'settings'});a.input('phrase-new','passphrase fictive longue no 1');a.input('phrase-confirm','different');await click({act:'phrase-save'});assert(!view().includes('Une phrase commune est configurée'));
+ a.input('phrase-confirm','passphrase fictive longue no 1');await click({act:'phrase-save'});await until(()=>view().includes('Une phrase commune est configurée'),'Phrase configurée');
+ await click({act:'lock'});assert.equal(a.state().stage,'locked');assert.equal(a.state().events.length,0);assert.equal(a.recovery(),'');
+ a.input('key','phrase erronée fictive longue');await click({act:'unlock-phrase'});assert.equal(a.state().stage,'locked');
+ a.input('key','passphrase fictive longue no 1');await click({act:'unlock-phrase'});await until(()=>a.state().stage==='ready','Ouverture par phrase');assert.equal(a.recovery(),original);await until(()=>a.state().events.some(e=>e.text==='Petit mot fictif'),'Anciens échanges retrouvés');
+ await click({go:'settings'});a.input('phrase-new','seconde phrase fictive longue');a.input('phrase-confirm','seconde phrase fictive longue');await click({act:'phrase-save'});await click({act:'lock'});
+ a.input('key','passphrase fictive longue no 1');await click({act:'unlock-phrase'});assert.equal(a.state().stage,'locked');
+ a.input('key','seconde phrase fictive longue');await click({act:'unlock-phrase'});assert.equal(a.state().stage,'ready');assert.equal(a.recovery(),original);
+ await click({act:'lock'});a.input('key',original);await click({act:'unlock'});assert.equal(a.state().stage,'ready');await click({act:'lock'});assert.equal(a.recovery(),'');
  console.log('PASS simulated UI flows: unlock, dual mood, garden reward, attentions, per-room drafts, memory draft, corrupted document, lock');
 }finally{await fs.rm(temp,{recursive:true,force:true})}
