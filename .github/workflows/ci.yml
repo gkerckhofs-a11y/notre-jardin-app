@@ -24,6 +24,10 @@ jobs:
       - run: npm run build
       - run: node tests/crypto.mjs
       - run: node tests/attentions.mjs
+      - run: node tests/ai.mjs
+      - run: npm ci --prefix library-ai
+      - run: node -e "require('./library-ai/index.cjs')"
+      - run: npm audit --prefix library-ai --omit=dev --audit-level=high
       - run: npm ci --prefix functions
       - run: node -e "require('./functions/index.cjs')"
       - run: npx --yes firebase-tools@14.27.0 emulators:exec --project demo-notre-jardin --only firestore "node tests/rules.mjs"
