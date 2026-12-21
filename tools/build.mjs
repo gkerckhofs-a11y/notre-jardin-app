@@ -4,4 +4,7 @@ const demo={apiKey:'AIzaSyDemoNotARealFirebaseKey000000000',authDomain:'demo-not
 let config;
 try{config=process.env.FIREBASE_WEB_CONFIG?JSON.parse(process.env.FIREBASE_WEB_CONFIG):demo}catch{throw new Error('Invalid Firebase web configuration')}
 if(production&&(!process.env.FIREBASE_WEB_CONFIG||!process.env.FIREBASE_PROJECT_ID||config.projectId!==process.env.FIREBASE_PROJECT_ID||config===demo||!config.apiKey||!config.authDomain||!config.appId))throw new Error('Production configuration missing or mismatched');
-await build({entryPoints:['src/main.js'],bundle:true,format:'esm',minify:true,outfile:'public/connected.js',define:{__FIREBASE_CONFIG__:JSON.stringify(config)}});
+const vapid=process.env.FIREBASE_VAPID_KEY||'';
+if(vapid&&!/^[A-Za-z0-9_-]{87}$/.test(vapid))throw new Error('Invalid public VAPID key');
+await build({entryPoints:['src/main.js'],bundle:true,format:'esm',minify:true,outfile:'public/connected.js',define:{__FIREBASE_CONFIG__:JSON.stringify(config),__JARDIN_VAPID_KEY__:JSON.stringify(vapid)}});
+await build({entryPoints:['src/push-sw.mjs'],bundle:true,format:'iife',minify:true,outfile:'public/sw.js',define:{__FIREBASE_CONFIG__:JSON.stringify(config),__JARDIN_VAPID_KEY__:JSON.stringify(vapid)}});
