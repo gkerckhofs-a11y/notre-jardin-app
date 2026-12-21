@@ -25,8 +25,8 @@ export function markExplored(g,topic,uid){
  if(!topicById(topic)||typeof uid!=='string'||!uid||uid.length>128)return false;
  g.learning=cleanLearning(g.learning);const ids=g.learning[topic]??[];
  if(ids.includes(uid)||ids.length===2)return false;
- const already=completedCount(g.learning);g.learning[topic]=[...ids,uid];
- const count=completedCount(g.learning);
+ const already=totalDiscoveries(g);g.learning[topic]=[...ids,uid];
+ const count=totalDiscoveries(g);
  if(already<3&&count>=3){g.stock.oak=(g.stock.oak||0)+1;}
  return true;
 }
@@ -35,3 +35,7 @@ export function discoveryEvent(topic,note){
  return {kind:'message',room:'library',text:note.trim(),library:{version:1,topic}};
 }
 export function parseLibrary(v){return v&&v.version===1&&topicById(v.topic)?{version:1,topic:v.topic}:null}
+// Generated lessons are tracked by encrypted event ID, never by topic text.
+export function cleanAiLearning(value){const out={};if(!value||typeof value!=='object'||Array.isArray(value))return out;for(const [id,ids] of Object.entries(value).slice(0,200)){if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)||['__proto__','constructor','prototype'].includes(id)||!Array.isArray(ids))continue;out[id]=[...new Set(ids.filter(v=>typeof v==='string'&&v.length>0&&v.length<=128))].slice(0,2)}return out}
+export function totalDiscoveries(g){return completedCount(g.learning)+Object.values(cleanAiLearning(g.aiLearning)).filter(ids=>ids.length===2).length}
+export function markAiExplored(g,id,uid){if(typeof id!=='string'||! /^[A-Za-z0-9_-]{1,128}$/.test(id)||['__proto__','constructor','prototype'].includes(id)||typeof uid!=='string'||!uid||uid.length>128)return false;g.aiLearning=cleanAiLearning(g.aiLearning);const ids=g.aiLearning[id]||[];if(ids.includes(uid)||ids.length===2||!Object.hasOwn(g.aiLearning,id)&&Object.keys(g.aiLearning).length>=200)return false;const before=totalDiscoveries(g);g.aiLearning[id]=[...ids,uid];if(before<3&&totalDiscoveries(g)>=3)g.stock.oak=(g.stock.oak||0)+1;return true}
