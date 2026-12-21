@@ -60,3 +60,8 @@
 .duo-thread .refuge-invite-head{flex-wrap:wrap}
 .ai-purpose{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ai-purpose button{white-space:normal;padding:10px 5px}
 @media(max-width:700px){.duo-thread .chat{height:clamp(170px,calc(100dvh - 340px),62dvh)}.duo-thread .chatbox{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));background:#f9f8f2;z-index:2}.heart-strip{gap:7px;padding:9px 10px}.heart-strip strong{white-space:nowrap;font-size:.85rem}}
+
+.jp{background:#fffdf8;border:1px solid #dfe4d8;border-radius:22px;padding:clamp(12px,3vw,26px);overflow-wrap:anywhere}
+.jp-title,.jp-chips,.jp-tabs{display:flex;align-items:center;gap:8px}.jp-title img{width:60px;height:60px;object-fit:contain}.jp-title h2{margin:0}.jp-title small{color:#607459}
+.jp-tabs{background:#eef1e8;border-radius:14px;padding:4px;margin:12px 0;gap:2px}.jp-tabs button{border:0;background:transparent;flex:1;color:#34533f;padding:11px 3px;border-radius:11px;font-size:.86rem}.jp-tabs button[aria-pressed=true]{background:#325840;color:white}
+.jp-greeting{font:1.28rem/1.35 Georgia,serif;color:#274735;margin:20px 0 12px}.jp-chips{flex-wrap:wrap;margin:10px 0}.jp-chips button{font-size:.87rem;padding:10px 12px}.jp details{margin:14px 0}.jp summary{cursor:pointer;color:#436149;font-weight:600;padding:6px 0}.jp textarea,.jp input{font-size:16px;margin-top:8px}.jp-ask,.jp-review{border-radius:16px;background:#edf3e6;padding:14px;white-space:pre-wrap}.jp-ask{margin-left:10%;border-bottom-right-radius:4px}.jp .ai-result{box-shadow:none;background:transparent;border:0;padding:10px 0}.jp .ai-result p{white-space:pre-wrap}.jp .ai-result .actions button{white-space:normal}.jp .ai-modes{margin:10px 0}

@@ -15,3 +15,13 @@ import {markAiExplored,markExplored,totalDiscoveries} from '../src/library.mjs';
 const garden={learning:{},aiLearning:{},stock:{}};for(const id of ['one','two'])for(const uid of ['a','b'])assert(markAiExplored(garden,id,uid));assert.equal(totalDiscoveries(garden),2);assert(markExplored(garden,'tango','a'));assert(markExplored(garden,'tango','b'));assert.equal(garden.stock.oak,1);assert(!markAiExplored(garden,'one','a'));for(const uid of ['a','b'])assert(markAiExplored(garden,'three',uid));assert.equal(garden.stock.oak,1);
 import {sourcesFor} from '../library-ai/sources.cjs';
 let url;const refs=await sourcesFor(req,async u=>{url=u;return {ok:true,json:async()=>({query:{pages:[{title:'La Lune',extract:'Une source fictive',fullurl:'https://fr.wikipedia.org/wiki/Lune'},{title:'bad',extract:'bad',fullurl:'https://example.invalid'}]}})}});assert.equal(refs.length,1);assert.equal(url.searchParams.get('gsrsearch'),'La Lune');assert(!url.href.includes('question'));assert((await sourcesFor({...req,room:'boudoir'},()=>{throw Error('Network forbidden')})).some(x=>x.title.includes('OMS')));
+
+import {requestFor,starterAt} from '../src/ai-ui.mjs';
+for(const room of ['refuge','library','boudoir']){
+ const s={...newAiState(),question:starterAt(room,0),memory:'repère non sélectionné'};
+ const data=requestFor(room,s);assert(request(data));assert(!JSON.stringify(data).includes(s.memory));
+ s.lastTopic=data.topic;s.result=result;assert(requestFor(room,s).question.includes(result.intro));
+ s.question='x'.repeat(500);assert.equal(requestFor(room,s).question.length,500);
+ s.topic='Sujet différent';s.question='autre question';assert.equal(requestFor(room,s).question,s.question);
+}
+console.log('PASS Jardinier: three rooms, editable bounded context, no implicit memory');

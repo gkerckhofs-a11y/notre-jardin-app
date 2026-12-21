@@ -16,6 +16,7 @@ export function attentionEvent(type,note=''){
 }
 export function safeEvent(v,rooms){
  if(!v||typeof v!=='object')throw Error('Événement invalide');
+ if(v.kind==='guideNote'&&Object.hasOwn(rooms,v.room)&&typeof v.text==='string'&&v.text.trim()&&v.text.length<=160)return {kind:v.kind,room:v.room,text:v.text.trim()};
  if(v.kind==='topic'&&v.room==='library'&&typeof v.text==='string'&&v.text.trim()&&v.text.length<=180)return {kind:'topic',room:'library',text:v.text.trim()};
  if(v.kind==='care'&&['exercise','moment','activity'].includes(v.action)&&typeof v.text==='string'&&v.text.length<=180)return {kind:'care',action:v.action,text:v.text};
  if(v.kind==='bloom'&&typeof v.text==='string'&&v.text.length<=4000)return {kind:'bloom',text:v.text};
