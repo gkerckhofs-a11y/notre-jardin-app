@@ -1,0 +1,28 @@
+export const attentions=Object.freeze({
+ love:Object.freeze({emoji:'❤️',label:'Amour',example:'J’ai adoré ce moment avec toi.'}),
+ gratitude:Object.freeze({emoji:'🙏',label:'Reconnaissance',example:'Merci d’avoir pris le temps de m’aider.'}),
+ desire:Object.freeze({emoji:'🔥',label:'Désir',example:'Waouh, cette tenue te va tellement bien !'}),
+ admiration:Object.freeze({emoji:'✨',label:'Admiration',example:'Je suis fier·ère de ce que tu as accompli.'}),
+ tenderness:Object.freeze({emoji:'🤗',label:'Tendresse',example:'Ton câlin m’a fait beaucoup de bien.'}),
+ complicity:Object.freeze({emoji:'🥰',label:'Complicité',example:'J’ai tellement aimé rire avec toi.'})
+});
+export function attentionEvent(type,note=''){
+ if(typeof type!=='string'||!Object.hasOwn(attentions,type)||typeof note!=='string'||note.length>280)throw Error('Attention invalide');
+ return {kind:'attention',type,text:note.trim()};
+}
+export function safeEvent(v,rooms){
+ if(!v||typeof v!=='object')throw Error('Événement invalide');
+ if(v.kind==='attention'){
+  if(typeof v.text!=='string')throw Error('Attention invalide');
+  return attentionEvent(v.type,v.text);
+ }
+ if(!['message','memory','dream'].includes(v.kind)||typeof v.text!=='string'||v.text.length>4000||v.kind==='message'&&!Object.hasOwn(rooms,v.room))throw Error('Événement invalide');
+ return {kind:v.kind,room:v.room,text:v.text};
+}
+export function receivedAttentions(events,uid){return events.filter(e=>e.kind==='attention'&&e.uid!==uid);}
+export function newReceivedAttentions(events,uid,seen,initialized){
+ const received=receivedAttentions(events,uid);
+ const fresh=initialized?received.filter(e=>e.date&&!seen.has(e.id)):[];
+ for(const e of received)if(e.date)seen.add(e.id);
+ return fresh;
+}
