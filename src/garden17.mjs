@@ -37,7 +37,7 @@ export function reconcile(g,events,weather,today=localDay()){
  for(const e of weather){const r=row(e);if(r)hit(r,'mood',e.uid)}
  for(const e of events){const r=row(e);if(!r)continue;
   if(e.kind==='attention'){if(!c.types.includes(e.type))c.types.push(e.type);if(e.text.trim())hit(r,'attention',e.uid)}
-  if(e.kind==='message'&&e.room==='refuge'&&!e.refuge&&!e.ai&&e.text.trim())hit(r,'dialogue',e.uid);
+  if(e.kind==='message'&&e.room==='refuge'&&!e.refuge&&!e.round&&!e.ai&&e.text.trim())hit(r,'dialogue',e.uid);
   if(e.kind==='memory')hit(r,'memory',e.uid);
   if(e.kind==='care'&&Object.hasOwn(actions,e.action))hit(r,e.action,e.uid);
  }

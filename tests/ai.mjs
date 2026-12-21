@@ -25,3 +25,17 @@ for(const room of ['refuge','library','boudoir']){
  s.topic='Sujet différent';s.question='autre question';assert.equal(requestFor(room,s).question,s.question);
 }
 console.log('PASS Jardinier: three rooms, editable bounded context, no implicit memory');
+import {profileOf,week,summary,suggestion,availableRound,roundRequest,parseRound} from '../src/guide20.mjs';
+const date='2026-03-31',days=week(date);
+assert.equal(days[0],'2026-03-25');assert.equal(days.length,7);
+const old={'2026-03-24':[2,4],[date]:[3,2]};
+assert.deepEqual(profileOf({tracking:true,days:old},date).days,{[date]:[3,2]});
+assert.deepEqual(profileOf({tracking:false,days:old},date).days,{});
+assert.equal(suggestion(profileOf({}),date),'');
+assert.equal(summary({care:{days:{[date]:{attention:2},'2026-03-24':{attention:5}}}},date)[1][1],2);
+const turn={id:'id1',room:'refuge',date:new Date(1),round:parseRound({v:1,kind:'start',first:'x'.repeat(160),topic:'Discussion'})};
+assert(availableRound(turn,[],2));assert(!availableRound(turn,[],86400001));
+for(const kind of ['stop','done'])assert(!availableRound(turn,[{room:'refuge',round:{kind,target:'id1'}}],2));
+for(const room of ['refuge','boudoir','library'])assert(request(roundRequest({...turn,room},'y'.repeat(160))));
+assert.equal(parseRound({v:1,kind:'start',first:'x'.repeat(161),topic:'Discussion'}),null);
+console.log('PASS V2 preferences, seven-day window, round consent, expiry and bounds');

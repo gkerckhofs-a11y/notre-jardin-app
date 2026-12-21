@@ -1,3 +1,4 @@
+import {parseRound} from './guide20.mjs';
 import {parseAi} from './ai-data.mjs';
 import {parseBoudoir} from './boudoir.mjs';
 import {parseLibrary} from './library.mjs';
@@ -28,10 +29,11 @@ export function safeEvent(v,rooms){
  const refuge=v.kind==='message'&&v.room==='refuge'?parseRefuge(v.refuge):null;
  const library=v.kind==='message'&&v.room==='library'?parseLibrary(v.library):null;
  const boudoir=v.kind==='message'&&v.room==='boudoir'?parseBoudoir(v.boudoir):null;
+ const round=v.kind==='message'?parseRound(v.round):null;
  const ai=v.kind==='message'?parseAi(v.ai):null;
  const thread=v.kind==='message'&&v.room==='library'&&typeof v.thread==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(v.thread)?v.thread:'';
  const exercise=v.kind==='message'&&v.room==='refuge'&&typeof v.exercise==='string'&&/^[a-z-]{1,40}$/.test(v.exercise)?v.exercise:'';
- return {kind:v.kind,room:v.room,text:v.text,...(thread?{thread}:{}),...(exercise?{exercise}:{}),...(ai?{ai}:{}),...(refuge?{refuge}:{}),...(library?{library}:{}),...(boudoir?{boudoir}:{})};
+ return {kind:v.kind,room:v.room,text:v.text,...(round?{round}:{}),...(thread?{thread}:{}),...(exercise?{exercise}:{}),...(ai?{ai}:{}),...(refuge?{refuge}:{}),...(library?{library}:{}),...(boudoir?{boudoir}:{})};
 }
 export function receivedAttentions(events,uid){return events.filter(e=>e.kind==='attention'&&e.uid!==uid);}
 export function newReceivedAttentions(events,uid,seen,initialized){

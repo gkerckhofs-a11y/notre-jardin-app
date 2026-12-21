@@ -19,7 +19,7 @@ export function requestFor(room,s){
  if(!question&&!s.topic.trim()||topic.length>180||question.length>500)return null;
  return {room,mode:s.mode,topic,question,consent:true};
 }
-export function aiPanel(room,s,events,uid,enabled,garden={}){
+export function aiPanel(room,s,events,uid,enabled,garden={},extras=''){
  const [role,greeting,fallback]=roles[room],r=s.result;
  const shared=events.filter(e=>e.room===room&&e.ai),notes=events.filter(e=>e.room===room&&e.kind==='guideNote');
  const header='<section class="jp"><div class="jp-title"><img src="plants/rosemary.webp" alt=""><div><small>'+role+'</small><h2>Le Jardinier</h2></div></div><div class="jp-tabs">'+[['private','Pour moi'],['shared','À deux'],['history','Notre histoire']].map(([id,t])=>'<button data-guide-view="'+id+'" aria-pressed="'+(s.history?id==='history':id===(s.shared?'shared':'private'))+'">'+t+'</button>').join('')+'</div>';
@@ -29,7 +29,7 @@ export function aiPanel(room,s,events,uid,enabled,garden={}){
  const ids=garden.aiLearning?.[shared.find(e=>e.id===s.sharedId)?.thread||s.sharedId]||[];
  const answer=r?'<div id="guide-result">'+(s.lastQuestion?'<div class="jp-ask">'+esc(s.lastQuestion)+'</div>':'')+renderResult(r,s,room)+(room==='library'&&shared.some(e=>e.id===s.sharedId)?'<button class="secondary" data-act="ai-explore" '+(ids.includes(uid)?'disabled':'')+'>'+(ids.length===2?'✓ Exploré à deux':ids.includes(uid)?'✓ J’ai participé':'J’ai exploré ce sujet')+'</button>':'')+'</div>':'';
  const review=s.review?'<div class="jp-review"><strong>'+esc(s.review.topic)+'</strong><textarea id="guide-preview" maxlength="500" rows="5" aria-label="Question et contexte à envoyer">'+esc(s.review.question)+'</textarea><p class="sub">Envoi à Google Gemini'+(room==='library'?' et recherche du thème sur Wikipédia':'')+'. Évite les noms et détails identifiants. Aucun autre message joint.</p><button class="primary" data-act="ai-generate">Confirmer l’envoi à Gemini</button><button class="link" data-act="revise">Modifier</button></div>':'';
- return header+'<p class="sub">'+(s.shared?'Préparez vos questions ici. La question et la réponse restent sur cet écran jusqu’au partage explicite.':'Ton partenaire ne voit pas cet échange. Effacé de cet écran au verrouillage ou au rechargement.')+'</p>'+previous+answer+
+ return header+extras+'<p class="sub">'+(s.shared?'Pour une demande simple, tu choisis quoi partager après la réponse. Pour participer ensemble, démarre un échange à trois.':'Ton partenaire ne voit pas cet échange. Effacé de cet écran au verrouillage ou au rechargement.')+'</p>'+previous+answer+
  (s.loading?'<p role="status">Le Jardinier prépare sa réponse…</p>':review||'<p class="jp-greeting">'+(r?'Que souhaites-tu approfondir ?':greeting)+'</p><div class="jp-chips">'+prompts[room].map(([label],i)=>'<button class="secondary" data-prompt="'+i+'">'+label+'</button>').join('')+'</div>'+memory+
  (room==='library'?'<label for="ai-topic">Sujet de recherche</label><input id="ai-topic" maxlength="180" placeholder="'+fallback+'" value="'+esc(s.topic)+'">':'')+
  '<textarea id="ai-question" aria-label="Question au Jardinier" rows="3" maxlength="500" placeholder="Écris librement ici…">'+esc(s.question)+'</textarea><div class="actions"><button class="primary" data-act="review-ai" '+(!enabled?'disabled':'')+'>Vérifier et envoyer</button><button class="link" data-act="clear-guide">Effacer ma session</button></div>'+
