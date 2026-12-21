@@ -36,3 +36,10 @@ Depuis l’accueil, le jardin ou l’onglet Cœurs, envoyer Amour, Reconnaissanc
 - Notifications locales : opt-in, horaires silencieux en Belgique, texte générique, application ouverte en arrière-plan uniquement. Pas de notification lorsque l'application est fermée ; cela exige un service d'envoi fiable côté serveur et une configuration supplémentaire. Aucun contenu intime n'est transmis par notification.
 - La clé partagée reste en mémoire et ne peut pas être récupérée par le serveur. Conservez une copie sécurisée. Il n'y a pas de rotation automatique.
 - Tests supplémentaires dans tests/experience.mjs et tests/flows.mjs (modules et parcours avec Firebase simulé). Les règles Firestore et le workflow de déploiement restent identiques. Les tests de téléphone, Google réel et notifications système nécessitent vos appareils.
+
+## Version 1.3 — Le Refuge
+- Trois sous-espaces : Dialogue, Invitations, Exercices. Amorces de dialogue modifiables, huit questions, cadre facultatif.
+- Quatre types de proposition (parler, écouter, pause, se retrouver), texte et créneau facultatifs, réponse libre, retrait ou clôture. Une pause n'exige jamais l'accord du partenaire. Aucun score ni récompense ne dépend de la réponse.
+- Quatre exercices guidés (besoins, écoute, réconciliation sans pression, rendez-vous hebdomadaire). Les brouillons ne sont jamais envoyés automatiquement.
+- Les invitations et réponses restent des messages chiffrés compatibles avec les anciennes versions ; les données supplémentaires sont à l'intérieur de l'enveloppe AES-GCM. Pas de nouveau droit Firestore ni de migration destructive. Les réponses concurrentes sont traitées dans l'ordre des dates serveur, avec un départage stable. Les créneaux sont des propositions, pas des événements de calendrier ni des alarmes.
+- Tests de validation, consentement, chiffrement et flux simulés ajoutés. Les tests avec les deux comptes réels et sur les téléphones restent à réaliser. Le Refuge est un outil de communication, pas une prise en charge thérapeutique.
