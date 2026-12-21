@@ -30,3 +30,6 @@ assert.equal(JSON.stringify(encrypted).includes('Merci'),false);
 assert.deepEqual(safeEvent(await open(k,'events/attention',encrypted),rooms),value);
 await assert.rejects(open(k,'events/attention',{...encrypted,author:'other'}));
 console.log('PASS attention types, validation, history, notifications and encrypted payload');
+
+await import("./experience.mjs");
+await import("./flows.mjs");
