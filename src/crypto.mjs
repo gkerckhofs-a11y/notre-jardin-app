@@ -9,10 +9,10 @@ export async function open(key,path,data){const plain=await crypto.subtle.decryp
 // Versioned key wrapping. The immutable recovery key still encrypts all content.
 export const PASSPHRASE_ITERATIONS=600000;
 export function validPhrase(value){
- return typeof value==='string'&&value===value.trim()&&[...value.normalize('NFC')].length>=20&&[...value].length<=200&&!/[\x00-\x1f\x7f]/.test(value);
+ return typeof value==='string'&&value===value.trim()&&[...value.normalize('NFC')].length>=10&&[...value].length<=200&&!/[\x00-\x1f\x7f]/.test(value);
 }
 async function phraseKey(phrase,salt){
- if(!validPhrase(phrase))throw Error('La phrase doit contenir 20 à 200 caractères, sans espaces aux extrémités.');
+ if(!validPhrase(phrase))throw Error('La phrase doit contenir 10 à 200 caractères, sans espaces aux extrémités.');
  const material=await crypto.subtle.importKey('raw',enc.encode(phrase.normalize('NFC')),'PBKDF2',false,['deriveKey']);
  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:PASSPHRASE_ITERATIONS},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }

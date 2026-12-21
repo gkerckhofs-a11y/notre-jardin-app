@@ -19,5 +19,5 @@ const rotated=await wrapRecovery(raw,newPhrase,'bob');
 assert.equal(await unwrapRecovery(newPhrase,rotated),raw);await assert.rejects(unwrapRecovery(oldPhrase,rotated));
 const prior=await seal(await importKey(raw),'events/prior','alice',{text:'avant la rotation'});
 assert.deepEqual(await open(await importKey(await unwrapRecovery(newPhrase,rotated)),'events/prior',{author:'alice',...prior}),{text:'avant la rotation'});
-assert(!validPhrase('court'));assert(!validPhrase(' '.repeat(30)));assert(!validPhrase('une phrase longue avec espace '));assert(!validPhrase('x'.repeat(201)));assert(validPhrase('une phrase fictive pour tester'));
+assert(!validPhrase('court'));assert(!validPhrase('a b cd ef'));assert(validPhrase('un an a eu'));const shortWrapped=await wrapRecovery(raw,'un an a eu','alice');assert.equal(await unwrapRecovery('un an a eu',shortWrapped),raw);assert(!validPhrase(' '.repeat(30)));assert(!validPhrase('une phrase longue avec espace '));assert(!validPhrase('x'.repeat(201)));assert(validPhrase('une phrase fictive pour tester'));
 console.log('PASS key wrapping, wrong phrase, tampering, rotation and original encrypted data');
