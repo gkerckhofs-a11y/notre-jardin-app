@@ -8,7 +8,7 @@ try{
  for(const name of ['crypto.mjs','attentions.mjs','experience.mjs','refuge.mjs','refuge-ui.mjs','library.mjs','library-ui.mjs'])await fs.copyFile(new URL('../src/'+name,import.meta.url),path.join(temp,name));
  let source=await fs.readFile(new URL('../src/main.js',import.meta.url),'utf8');
  source=source.replaceAll(/from 'firebase\/(?:app|auth|firestore)'/g,"from './mock.mjs'").replace('const config=__FIREBASE_CONFIG__;','const config={};').replace('__JARDIN_VAPID_KEY__',"''");
- source+="\nwindow.audit={state:()=>({stage,page,weather,garden,events,connected}),seal:async(p,author,v)=>({author,...await seal(key,p,author,v),updatedAt:{toDate:()=>new Date()}}),act:dataset=>document.clickHandler({target:{closest:()=>({dataset})}}),input:(id,value)=>{document.querySelector('#'+id).value=value;document.inputHandler({target:{id,value}})}};";
+ source+="\nwindow.audit={state:()=>({stage,page,weather,garden,events,connected}),seal:async(p,author,v)=>({author,...await seal(key,p,author,v),updatedAt:((timestamp)=>({toDate:()=>new Date(timestamp)}))(Date.now())}),act:dataset=>document.clickHandler({target:{closest:()=>({dataset})}}),input:(id,value)=>{document.querySelector('#'+id).value=value;document.inputHandler({target:{id,value}})}};";
  await fs.writeFile(path.join(temp,'main.mjs'),source);
  await fs.copyFile(new URL('./mock-firebase.mjs',import.meta.url),path.join(temp,'mock.mjs'));
  globalThis.window=globalThis;window.scrollTo=()=>{};
@@ -20,6 +20,7 @@ try{
  }
  globalThis.document={querySelector:id=>{if(!nodes.has(id))nodes.set(id,new Node(id));return nodes.get(id)},activeElement:null,addEventListener:(type,fn)=>document[type+'Handler']=fn};
  const delay=()=>new Promise(r=>setTimeout(r,70));
+ const until=async(predicate,label)=>{const end=Date.now()+2500;while(!predicate()&&Date.now()<end)await delay();assert(predicate(),label)};
  await import(pathToFileURL(path.join(temp,'main.mjs')));await delay();
  const a=window.audit,click=async d=>{await a.act(d);await delay()},view=()=>document.querySelector('#view').innerHTML;
  assert(view().includes('Se connecter avec Google'));
@@ -37,8 +38,8 @@ try{
  await click({room:'refuge'});await click({refugeTab:'invites'});assert(view().includes('Proposer un moment à deux'));
  await click({refugeType:'pause'});a.input('refuge-note','Pause fictive');await click({act:'refuge-invite'});assert(view().includes('Pause fictive'));assert(a.state().events.some(e=>e.refuge?.type==='pause'));
  const incoming={kind:'message',room:'refuge',text:'Invitation test',refuge:{version:1,kind:'invite',type:'talk',note:'Invitation fictive',at:null}};
- await mockPut('events/remote-invite',await a.seal('events/remote-invite','bob',incoming));await delay();assert(view().includes('Invitation fictive'));await click({refugeReply:'accept',target:'remote-invite'});assert(view().includes('Acceptée'));
- await click({refugeReply:'close',target:'remote-invite'});assert(view().includes('Terminée'));
+ await mockPut('events/remote-invite',await a.seal('events/remote-invite','bob',incoming));await delay();await until(()=>view().includes('Invitation fictive'),'Invitation synchronisée');await click({refugeReply:'accept',target:'remote-invite'});await until(()=>view().includes('Acceptée'),'Invitation acceptée et synchronisée');
+ await click({refugeReply:'close',target:'remote-invite'});await until(()=>view().includes('Terminée'),'Invitation clôturée et synchronisée');
  await click({refugeTab:'exercises'});await click({refugeExercise:'reconnect'});assert(view().includes('Vérifier le moment'));await click({act:'refuge-next-step'});assert(view().includes('Reconnaître sa part'));await click({starter:'Je reconnais que…'});assert(view().includes('Je reconnais que…'));assert(view().includes('Nos mots'));
  await click({room:'library'});assert(view().includes('Notre arbre des découvertes'));
  await click({libraryTopic:'tango'});assert(view().includes('Le tango, un langage à deux'));await click({libraryAnswer:'0'});assert(view().includes('Bien vu'));await click({act:'library-next'});assert(view().includes('2/2'));

@@ -2,7 +2,7 @@ const db = new Map(), listeners=[], auth={};let seq=0,authCB;const user={uid:'al
 export const initializeApp=()=>({}),getAuth=()=>auth,getFirestore=()=>db,GoogleAuthProvider=class {},browserLocalPersistence={},setPersistence=async()=>{};
 export const onAuthStateChanged=(a,cb)=>{authCB=cb;queueMicrotask(()=>cb(null))},signInWithPopup=async()=>authCB(user),signOut=async()=>authCB(null);
 export const doc=(base,path)=>({path:path??base.path+'/'+(++seq),id:(path??String(seq)).split('/').at(-1)}),collection=(base,path)=>({path,id:path,collection:true});
-export const query=(ref)=>ref,orderBy=()=>{},limit=()=>{},serverTimestamp=()=>({toDate:()=>new Date()});
+export const query=(ref)=>ref,orderBy=()=>{},limit=()=>{},serverTimestamp=()=>{const timestamp=Date.now();return {toDate:()=>new Date(timestamp)}};
 const ds=(r)=>({ref:r,id:r.id,exists:()=>db.has(r.path),data:()=>db.get(r.path)});
 export const getDocFromServer=async r=>ds(r);
 function emit(){for(const {ref,cb} of [...listeners]){if(ref.collection){let docs=[...db.keys()].filter(p=>p.startsWith(ref.path+'/')).reverse().map(p=>ds(doc(db,p)));cb({docs,metadata:{fromCache:false,hasPendingWrites:false}})}else cb(ds(ref));}}
