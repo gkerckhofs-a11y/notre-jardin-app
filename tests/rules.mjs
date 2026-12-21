@@ -24,5 +24,16 @@ tests++;
 await no(getDoc(doc(x,'events/attention')));
 await no(deleteDoc(doc(b,'events/attention')));
 await ok(deleteDoc(doc(a,'events/attention')));
+const device={token:'fictitious-token-'.repeat(3),deviceId:'12345678-1234-1234-1234-123456789abc',start:'22:00',end:'08:00',updatedAt:serverTimestamp()};
+await ok(setDoc(doc(a,'pushDevices/alice'),device));
+await ok(getDoc(doc(a,'pushDevices/alice')));
+await no(getDoc(doc(b,'pushDevices/alice')));
+await no(getDocs(collection(a,'pushDevices')));
+await no(getDoc(doc(x,'pushDevices/alice')));
+await no(setDoc(doc(b,'pushDevices/alice'),device));
+await no(setDoc(doc(a,'pushDevices/alice'),{...device,start:'27:00'}));
+await no(setDoc(doc(a,'pushDevices/alice'),{...device,plaintext:'private'}));
+await no(deleteDoc(doc(b,'pushDevices/alice')));
+await ok(deleteDoc(doc(a,'pushDevices/alice')));
 console.log('PASS '+tests+' authorization and validation checks');
 }finally{await env.cleanup()}

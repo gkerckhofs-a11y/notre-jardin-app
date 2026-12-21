@@ -7,7 +7,7 @@ const temp=await fs.mkdtemp(path.join(os.tmpdir(),'jardin-flow-'));
 try{
  for(const name of ['crypto.mjs','attentions.mjs','experience.mjs','refuge.mjs','refuge-ui.mjs'])await fs.copyFile(new URL('../src/'+name,import.meta.url),path.join(temp,name));
  let source=await fs.readFile(new URL('../src/main.js',import.meta.url),'utf8');
- source=source.replaceAll(/from 'firebase\/(?:app|auth|firestore)'/g,"from './mock.mjs'").replace('const config=__FIREBASE_CONFIG__;','const config={};');
+ source=source.replaceAll(/from 'firebase\/(?:app|auth|firestore)'/g,"from './mock.mjs'").replace('const config=__FIREBASE_CONFIG__;','const config={};').replace('__JARDIN_VAPID_KEY__',"''");
  source+="\nwindow.audit={state:()=>({stage,page,weather,garden,events,connected}),seal:async(p,author,v)=>({author,...await seal(key,p,author,v),updatedAt:{toDate:()=>new Date()}}),act:dataset=>document.clickHandler({target:{closest:()=>({dataset})}}),input:(id,value)=>{document.querySelector('#'+id).value=value;document.inputHandler({target:{id,value}})}};";
  await fs.writeFile(path.join(temp,'main.mjs'),source);
  await fs.copyFile(new URL('./mock-firebase.mjs',import.meta.url),path.join(temp,'mock.mjs'));

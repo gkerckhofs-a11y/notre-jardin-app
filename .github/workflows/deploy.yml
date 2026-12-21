@@ -26,6 +26,8 @@ jobs:
       - run: npm run build
       - run: node tests/crypto.mjs
       - run: node tests/attentions.mjs
+      - run: npm ci --prefix functions
+      - run: node -e "require('./functions/index.cjs')"
       - run: npx --yes firebase-tools@14.27.0 emulators:exec --project demo-notre-jardin --only firestore "node tests/rules.mjs"
   deploy:
     needs: verify
@@ -48,6 +50,7 @@ jobs:
           FIREBASE_WEB_CONFIG: ${{ secrets.FIREBASE_WEB_CONFIG }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
           JARDIN_PRODUCTION_BUILD: 'true'
+          FIREBASE_VAPID_KEY: ${{ vars.FIREBASE_VAPID_KEY }}
       - run: node tools/production-rules.mjs
         env:
           JARDIN_OWNER_EMAIL: ${{ secrets.JARDIN_OWNER_EMAIL }}
