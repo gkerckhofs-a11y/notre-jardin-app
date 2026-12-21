@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {newKey,importKey,seal,open} from '../src/crypto.mjs';
+const key=await importKey(newKey());
+const value={text:'Un message fictif'};
+const data={author:'alice',...await seal(key,'events/a','alice',value)};
+assert.deepEqual(await open(key,'events/a',data),value);
+await assert.rejects(open(key,'events/b',data));
+await assert.rejects(open(key,'events/a',{...data,author:'bob'}));
+await assert.rejects(open(await importKey(newKey()),'events/a',data));
+console.log('PASS 4 crypto checks');

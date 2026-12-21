@@ -1,0 +1,8 @@
+node_modules/
+public/connected.js
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+gha-creds-*.json
+.env*
+*.local

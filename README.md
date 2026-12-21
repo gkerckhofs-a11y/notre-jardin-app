@@ -1,2 +1,26 @@
-# notre-jardin-app
-Application web de jardin partagé, météo émotionnelle et complicité.
+# Notre Jardin — bêta connectée
+Application PWA à deux, avec Firebase Auth et Firestore. Le dépôt public ne contient aucune configuration réelle de production.
+Le frontend de démonstration existant n'est pas remplacé.
+
+## Déploiement
+Utiliser le workflow GitHub décrit plus bas. Le frontend de production doit être compilé avec `npm ci && npm run build`.
+Ne pas utiliser le mode test de Firestore. La base Firestore doit rester fermée aux comptes non autorisés.
+
+## Validation avant tout contenu intime
+Ouvrir l'URL de Hosting retournée par la CLI. Les deux personnes se connectent chacune avec leur compte Google prévu. Une seule génère une clé de 256 bits et la transmet à l'autre par un canal sûr, hors application. Garder une copie dans un gestionnaire de mots de passe. Sans cette clé, les contenus ne sont pas récupérables. Ne jamais transmettre cette clé à un assistant ni par un lien URL.
+Tester sur les deux appareils avec des messages, météos, souvenirs et aménagements fictifs. Tester un compte Google tiers : accès Firestore refusé. Tester le verrouillage, la fermeture, une clé incorrecte et la resynchronisation du jardin.
+L'authentification Google est active et Firestore est créé en production, mais le déploiement Hosting/règles et les essais sur appareils physiques restent à faire.
+AES-GCM 256 bits, IV aléatoire 96 bits et données authentifiées liées au chemin/à l'auteur. La clé reste en mémoire ; ni texte clair ni clé ne sont envoyés à Firestore. Les métadonnées (UID, horaires, taille) restent visibles au service. Cela ne constitue pas un audit indépendant ; ne pas utiliser de données sensibles avant validation. Pas de sauvegarde/récupération de clé, de rotation, d'historique illimité (150 derniers événements), ni notifications distantes/IA active/match secret dans cette bêta.
+Règles prototypes à revoir et durcir avant toute utilisation réelle.
+Les idées du Jardinier sont locales, prédéfinies.
+
+## Tests réalisés
+35 scénarios d'autorisation Firestore (émulateur, projet fictif) : comptes autorisés, tiers, non vérifié, autre fournisseur, spoofing auteur, accès public, surdimensionnement, type/validation, champs supplémentaires, suppression et modification illicites. Tous passés.
+AES-GCM : aller-retour et détection de substitution de contexte, passés.
+
+## Travail avec GitHub
+Ce dépôt public contient uniquement le code source générique et les illustrations, pas les conversations, les identités des utilisateurs, la configuration Firebase réelle ni les clés privées.
+Les adresses réelles des comptes autorisés ne sont pas dans Git : les règles versionnées utilisent des adresses fictives non utilisables en production. Le workflow manuel de publication injecte les deux adresses à partir de secrets GitHub (`JARDIN_OWNER_EMAIL`, `JARDIN_PARTNER_EMAIL`). La publication échoue si elles manquent. Ne jamais déployer le modèle de règles fictif sur la base de production.
+
+La CI compile et teste dans un émulateur Firestore isolé (projet demo-notre-jardin). Le workflow de publication est manuel, uniquement depuis main, et reteste le code. Définir les secrets GitHub `FIREBASE_WEB_CONFIG` (JSON de configuration du SDK Web) et `FIREBASE_PROJECT_ID` en plus des deux adresses. Configurer d'abord la fédération d'identité Google Cloud pour ce dépôt et cette branche uniquement, ainsi qu'un compte de service dédié à Firebase Hosting et aux règles Firestore ; renseigner les variables GitHub `FIREBASE_WIF_PROVIDER` et `FIREBASE_DEPLOY_SERVICE_ACCOUNT`. Ne pas donner de rôle Owner ou Editor au compte de service. Aucun identifiant permanent ne doit être commité.
+Pour un déploiement local exceptionnel, préparer les règles dans une copie jetable avec `node tools/production-rules.mjs` en utilisant les deux variables d'environnement prévues, puis déployer depuis cette copie et jamais commiter ses règles.
