@@ -39,3 +39,24 @@
 
 /* V1.7 : a garden to grow at both partners' pace. */
 .space-list{display:grid;gap:12px}.space-card{width:100%;display:flex;gap:15px;align-items:center;text-align:left;background:#fffdf6;border:1px solid #d6ddcd;border-radius:20px;padding:18px;color:#294536;margin:8px 0}.space-card>span:nth-child(2){flex:1;display:grid;gap:5px}.space-card strong{font-size:1.15rem}.space-card small{font-size:.84rem;color:#596b5f}.space-icon{font-size:1.6rem;display:grid;place-items:center;width:52px;height:52px;background:#e6eddf;border-radius:18px}.garden-progress progress{width:100%;accent-color:#577f52;height:12px}.seed-count{font-size:1.45rem;color:#355944}.zone-tabs,.ai-purpose{display:flex;gap:6px;overflow:auto;padding:4px 0 10px}.zone-tabs button,.ai-purpose button{white-space:nowrap;flex-shrink:0}.zone-tabs button.selected,.ai-purpose button.selected{background:#355944;color:#fff}.zone-tabs button:disabled{opacity:.55}.plant-locked img{filter:grayscale(1);opacity:.36}.garden-inventory .inventory-item small{font-size:.73rem;line-height:1.3}.garden-inventory .inventory-item img{object-fit:contain}.garden-inventory .inventory-item{min-width:0}.panel summary{cursor:pointer;font-weight:650;padding:7px 0}.panel[open] summary{margin-bottom:14px}.chat{max-height:min(53vh,520px);overflow-y:auto;overscroll-behavior:contain}.chatbox{align-items:flex-end;position:sticky;bottom:0;background:inherit;padding:8px 0}.chatbox textarea{min-height:56px}.guide-nav{margin:8px 0}.care-confirm{border-left:3px solid #81a17a}.ai-purpose{flex-wrap:wrap}.ai-panel .ai-consent{margin:12px 0}.ai-result li button{display:block}.space-card:focus-visible,.zone-tabs button:focus-visible{outline:2px solid #436d4b;outline-offset:3px}
+
+/* V1.8 — À deux */
+.heart-strip,.duo-bar,.duo-topic{display:flex;align-items:center;gap:10px;justify-content:space-between;width:100%}
+.heart-strip{background:#fff7f2;color:#873f4a;border:1px solid #ecdad3;border-radius:14px;padding:12px 14px;margin:16px 0;text-align:left;min-height:48px}
+.heart-strip strong{font-size:.92rem}.heart-strip small{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.heart-strip span{font-size:1.2rem}
+.space-card img{width:64px;height:64px;object-fit:contain}
+.duo-bar{margin:0 0 12px}.duo-bar [hidden]{display:none}
+.duo-topic{padding:10px 12px;border-radius:14px;background:#e6ecde;overflow-wrap:anywhere;flex-wrap:wrap}
+.duo-thread .chat{height:clamp(210px,52dvh,580px);max-height:none;min-height:0;padding:12px;overscroll-behavior:auto}
+.duo-thread .chat>*{flex-shrink:0;min-width:0}
+.duo-thread .chatbox{position:static;align-items:center;margin-top:3px}
+.duo-thread .chatbox button{width:46px;height:46px;border-radius:50%;padding:0;font-size:19px}
+.duo-thread .chatbox textarea{min-width:0;min-height:46px;max-height:140px;padding:12px;font-size:16px}
+.duo-menu{display:grid;gap:6px;margin-top:8px}
+.duo-menu button{text-align:left}
+.duo-card,.duo-thread .refuge-invite{border-radius:16px;background:#fffdf8;padding:14px;border:1px solid #d5dfd1;overflow-wrap:anywhere;width:100%;margin:0}
+.duo-card small,.duo-update{display:block;color:#546958;font-size:.81rem;margin-bottom:6px}
+.duo-update,.duo-empty{text-align:center}.duo-empty{margin:auto;color:#536655;line-height:1.7}
+.duo-thread .refuge-invite-head{flex-wrap:wrap}
+.ai-purpose{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ai-purpose button{white-space:normal;padding:10px 5px}
+@media(max-width:700px){.duo-thread .chat{height:clamp(170px,calc(100dvh - 340px),62dvh)}.duo-thread .chatbox{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));background:#f9f8f2;z-index:2}.heart-strip{gap:7px;padding:9px 10px}.heart-strip strong{white-space:nowrap;font-size:.85rem}}

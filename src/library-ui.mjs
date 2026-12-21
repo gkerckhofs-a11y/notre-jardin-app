@@ -4,7 +4,9 @@ export function libraryHeader(state,g){
  const count=totalDiscoveries(g);
  return '<div class="refuge-hero library-hero"><div><h2>La Bibliothèque</h2><p>Une curiosité partagée, un nouveau regard sur le monde.</p></div><img src="plants/oak.webp" alt=""></div>'+
  '<nav class="refuge-tabs" aria-label="La Bibliothèque">'+[['discover','Découvrir'],['notebook','Carnet'],['dialogue','Dialogue']].map(([id,label])=>'<button data-library-tab="'+id+'" class="'+(id===state.pane?'active':'')+'" aria-pressed="'+(id===state.pane)+'">'+label+'</button>').join('')+'</nav>'+
- '<div class="library-growth"><img src="plants/oak.webp" alt=""><div><strong>Notre arbre des découvertes</strong><p class="sub">'+count+' sujets explorés à deux · '+(count>=3?'Chêne débloqué dans le jardin !':'Un chêne après trois sujets partagés.')+'</p><div class="library-progress" role="progressbar" aria-valuenow="'+Math.min(count,3)+'" aria-valuemin="0" aria-valuemax="3"><span style="width:'+Math.min(count/3*100,100)+'%"></span></div></div></div>';
+ libraryGrowth(g);
+}
+export function libraryGrowth(g){const count=totalDiscoveries(g);return  '<div class="library-growth"><img src="plants/oak.webp" alt=""><div><strong>Notre arbre des découvertes</strong><p class="sub">'+count+' sujets explorés à deux · '+(count>=3?'Chêne débloqué dans le jardin !':'Un chêne après trois sujets partagés.')+'</p><div class="library-progress" role="progressbar" aria-valuenow="'+Math.min(count,3)+'" aria-valuemin="0" aria-valuemax="3"><span style="width:'+Math.min(count/3*100,100)+'%"></span></div></div></div>';
 }
 export function libraryDiscover(state,g,uid){
  const t=topicById(state.topic)||weeklyTopic(),q=t.quiz[state.step],choice=state.answers[state.step],revealed=Number.isInteger(choice),ids=g.learning?.[t.id]||[],mine=ids.includes(uid),complete=ids.length===2;
