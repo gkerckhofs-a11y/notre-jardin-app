@@ -36,3 +36,4 @@ await import("./flows.mjs");
 
 await import("./refuge.mjs");
 await import("./push.mjs");
+await import("./library.mjs");

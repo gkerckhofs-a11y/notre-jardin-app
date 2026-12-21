@@ -5,7 +5,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 const temp=await fs.mkdtemp(path.join(os.tmpdir(),'jardin-flow-'));
 try{
- for(const name of ['crypto.mjs','attentions.mjs','experience.mjs','refuge.mjs','refuge-ui.mjs'])await fs.copyFile(new URL('../src/'+name,import.meta.url),path.join(temp,name));
+ for(const name of ['crypto.mjs','attentions.mjs','experience.mjs','refuge.mjs','refuge-ui.mjs','library.mjs','library-ui.mjs'])await fs.copyFile(new URL('../src/'+name,import.meta.url),path.join(temp,name));
  let source=await fs.readFile(new URL('../src/main.js',import.meta.url),'utf8');
  source=source.replaceAll(/from 'firebase\/(?:app|auth|firestore)'/g,"from './mock.mjs'").replace('const config=__FIREBASE_CONFIG__;','const config={};').replace('__JARDIN_VAPID_KEY__',"''");
  source+="\nwindow.audit={state:()=>({stage,page,weather,garden,events,connected}),seal:async(p,author,v)=>({author,...await seal(key,p,author,v),updatedAt:{toDate:()=>new Date()}}),act:dataset=>document.clickHandler({target:{closest:()=>({dataset})}}),input:(id,value)=>{document.querySelector('#'+id).value=value;document.inputHandler({target:{id,value}})}};";
@@ -40,6 +40,12 @@ try{
  await mockPut('events/remote-invite',await a.seal('events/remote-invite','bob',incoming));await delay();assert(view().includes('Invitation fictive'));await click({refugeReply:'accept',target:'remote-invite'});assert(view().includes('Acceptée'));
  await click({refugeReply:'close',target:'remote-invite'});assert(view().includes('Terminée'));
  await click({refugeTab:'exercises'});await click({refugeExercise:'reconnect'});assert(view().includes('Vérifier le moment'));await click({act:'refuge-next-step'});assert(view().includes('Reconnaître sa part'));await click({starter:'Je reconnais que…'});assert(view().includes('Je reconnais que…'));assert(view().includes('Nos mots'));
+ await click({room:'library'});assert(view().includes('Notre arbre des découvertes'));
+ await click({libraryTopic:'tango'});assert(view().includes('Le tango, un langage à deux'));await click({libraryAnswer:'0'});assert(view().includes('Bien vu'));await click({act:'library-next'});assert(view().includes('2/2'));
+ a.input('library-note','Découverte fictive');await click({libraryTopic:'moon'});assert(!view().includes('Découverte fictive'));await click({libraryTopic:'tango'});assert(view().includes('Découverte fictive'));
+ await click({act:'library-note'});assert(view().includes('Découverte fictive'));assert(a.state().events.some(e=>e.library?.topic==='tango'));
+ await click({libraryTab:'discover'});await click({act:'library-explore'});assert(a.state().garden.learning.tango.includes('alice'));await click({act:'library-explore'});assert.equal(a.state().garden.learning.tango.length,1);
+ await click({libraryDiscuss:'tango'});assert(view().includes('Dans une danse à deux'));
  await click({act:'lock'});assert.equal(a.state().stage,'locked');assert.equal(a.state().events.length,0);
  console.log('PASS simulated UI flows: unlock, dual mood, garden reward, attentions, per-room drafts, memory draft, corrupted document, lock');
 }finally{await fs.rm(temp,{recursive:true,force:true})}
