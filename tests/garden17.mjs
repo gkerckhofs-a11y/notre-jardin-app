@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {cleanCare,reconcile,seeds,zones,plants} from '../src/garden17.mjs';
+const date=new Date('2026-12-21T12:00:00Z'),day='2026-12-21';
+const g={growth:2,stock:{rose:2},placed:{0:'maple'},learning:{},aiLearning:{},care:cleanCare(undefined,day)};
+const e=(uid,kind,extra={})=>({uid,kind,date,...extra});
+const events=[e('a','attention',{type:'love',text:'Merci'}),e('a','attention',{type:'gratitude',text:'Merci encore'}),e('b','attention',{type:'desire',text:'Belle tenue'}),e('a','message',{room:'refuge',text:'Hello'}),e('b','message',{room:'refuge',text:'Bonjour'}),e('a','care',{action:'exercise'})];
+const weather=[e('a','mood'),e('b','mood')];
+const first=reconcile(g,events,weather,day);assert(first.unlocked.includes('sunflower'));assert.equal(seeds(g),15);assert.equal(g.care.counts.exercise,0);assert.equal(g.stock.rose,2);assert.equal(g.placed[0],'maple');
+assert.equal(reconcile(g,events,weather,day).changed,false);
+assert.equal(reconcile(g,[],[],day).changed,false);
+events.push(e('b','care',{action:'exercise'}));reconcile(g,events,weather,day);assert.equal(seeds(g),20);assert.equal(g.care.counts.exercise,1);
+assert.equal(zones.length,5);assert.equal(Object.keys(plants).length,25);
+assert.equal(reconcile(g,events,weather,day).changed,false);
+console.log('PASS V1.7 bounded daily seeds, bilateral actions, legacy preservation, unlocks, idempotency and no penalties');

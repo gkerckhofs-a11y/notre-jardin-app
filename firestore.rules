@@ -55,6 +55,11 @@ service cloud.firestore {
       allow create, update: if allowed() && hasKey() && uidUnchanged() && validCipher(request.resource.data);
       allow delete, list: if false;
     }
+    match /shared/garden17 {
+      allow get: if allowed();
+      allow create, update: if allowed() && hasKey() && uidUnchanged() && validCipher(request.resource.data);
+      allow delete, list: if false;
+    }
     match /moods/{uid} {
       allow get, list: if allowed() && hasKey();
       allow create: if isOwner(uid) && hasKey() && uidUnchanged() && validCipher(request.resource.data);
