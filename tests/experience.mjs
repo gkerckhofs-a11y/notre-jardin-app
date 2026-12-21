@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {stages,progress,localDay,bothSunny,rewardSun,decodeIndividually,notificationAllowed,recentIncoming} from '../src/experience.mjs';
+const date=new Date('2026-12-21T09:00:00Z'),day=localDay(date);
+const moods=[{uid:'a',love:0,mood:6,date},{uid:'b',love:0,mood:0,date}];
+assert(bothSunny(moods,day));
+assert(!bothSunny([{...moods[0],love:6},moods[1]],day));
+assert(!bothSunny([moods[0],moods[0]],day));
+assert(!bothSunny(moods,'2026-12-22'));
+const g={stock:{},rewards:{},growth:0};
+for(let i=1;i<=25;i++){const d='2026-12-'+String(i).padStart(2,'0');assert(rewardSun(g,d));assert(!rewardSun(g,d))}
+assert.equal(g.growth,25);assert.equal(Object.values(g.stock).reduce((a,b)=>a+b,0),25);
+for(const stage of stages)assert.equal(progress(stage.at).current.name,stage.name);
+assert.equal(progress(25).next,null);assert(g.stock.pond&&g.stock.greenhouse&&g.stock.pergola);
+assert.deepEqual(await decodeIndividually(['a','bad','b'],async x=>{if(x==='bad')throw Error('Corrupt');return x}),{values:['a','b'],invalid:1});
+assert(notificationAllowed('12:00','22:00','08:00'));assert(!notificationAllowed('23:00','22:00','08:00'));assert(!notificationAllowed('07:59','22:00','08:00'));assert(notificationAllowed('08:00','22:00','08:00'));assert(!notificationAllowed('12:00','11:00','13:00'));
+const seen=new Set(),me='a',old={id:'old',uid:'b',date:new Date(1000)},fresh={id:'fresh',uid:'b',date:new Date(3000)},own={id:'own',uid:me,date:new Date(4000)};
+assert.deepEqual(recentIncoming([old],me,seen,false,0),[]);
+assert.deepEqual(recentIncoming([fresh,own,old],me,seen,true,1000),[fresh]);
+assert.deepEqual(recentIncoming([fresh,own,old],me,seen,true,1000),[]);
+assert.deepEqual(recentIncoming([{id:'older',uid:'b',date:new Date(500)}],me,seen,true,1000),[]);
+console.log('PASS garden stages, idempotent rewards, invalid envelopes, notifications, pagination baseline');

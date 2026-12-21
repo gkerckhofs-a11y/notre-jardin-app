@@ -27,3 +27,12 @@ Pour un déploiement local exceptionnel, préparer les règles dans une copie je
 
 ## Petites attentions
 Depuis l’accueil, le jardin ou l’onglet Cœurs, envoyer Amour, Reconnaissance, Désir, Admiration, Tendresse ou Complicité avec un mot facultatif (280 caractères). Les attentions sont des événements chiffrés et synchronisés ; l’historique utilise les 150 derniers événements partagés. Une nouvelle attention reçue affiche un message discret lorsque le jardin est ouvert et synchronisé. Aucun score n’est associé. Suppression par l’auteur uniquement. Aucun push à distance dans cette bêta.
+
+## Version 1.1–1.2
+- Échanges : historique accessible par lots supplémentaires de 150, dates, brouillons par canal et souvenirs conservés pendant les mises à jour, isolation des documents illisibles.
+- Météo : affichage de la météo intérieure et amoureuse avec la date. La récompense quotidienne se base sur deux grands soleils amoureux confirmés par le serveur, sans pénalité. Les récompenses historiques restent inchangées.
+- Jardin : cinq paliers et plantes variées, galerie des étapes, collection réutilisable. Les données existantes sont compatibles, aucune migration destructrice.
+- Cœurs : réponse rapide par une nouvelle attention.
+- Notifications locales : opt-in, horaires silencieux en Belgique, texte générique, application ouverte en arrière-plan uniquement. Pas de notification lorsque l'application est fermée ; cela exige un service d'envoi fiable côté serveur et une configuration supplémentaire. Aucun contenu intime n'est transmis par notification.
+- La clé partagée reste en mémoire et ne peut pas être récupérée par le serveur. Conservez une copie sécurisée. Il n'y a pas de rotation automatique.
+- Tests supplémentaires dans tests/experience.mjs et tests/flows.mjs (modules et parcours avec Firebase simulé). Les règles Firestore et le workflow de déploiement restent identiques. Les tests de téléphone, Google réel et notifications système nécessitent vos appareils.
