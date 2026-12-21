@@ -1,3 +1,4 @@
+import {parseBoudoir} from './boudoir.mjs';
 import {parseLibrary} from './library.mjs';
 import {parseRefuge} from './refuge.mjs';
 export const attentions=Object.freeze({
@@ -21,7 +22,8 @@ export function safeEvent(v,rooms){
  if(!['message','memory','dream'].includes(v.kind)||typeof v.text!=='string'||v.text.length>4000||v.kind==='message'&&!Object.hasOwn(rooms,v.room))throw Error('Événement invalide');
  const refuge=v.kind==='message'&&v.room==='refuge'?parseRefuge(v.refuge):null;
  const library=v.kind==='message'&&v.room==='library'?parseLibrary(v.library):null;
- return {kind:v.kind,room:v.room,text:v.text,...(refuge?{refuge}:{}),...(library?{library}:{})};
+ const boudoir=v.kind==='message'&&v.room==='boudoir'?parseBoudoir(v.boudoir):null;
+ return {kind:v.kind,room:v.room,text:v.text,...(refuge?{refuge}:{}),...(library?{library}:{}),...(boudoir?{boudoir}:{})};
 }
 export function receivedAttentions(events,uid){return events.filter(e=>e.kind==='attention'&&e.uid!==uid);}
 export function newReceivedAttentions(events,uid,seen,initialized){

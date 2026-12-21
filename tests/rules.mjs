@@ -10,11 +10,18 @@ const data=uid=>({author:uid,iv:'0123456789ABCDEF',cipher:'A'.repeat(44),updated
 let tests=0;async function ok(p){await assertSucceeds(p);tests++} async function no(p){await assertFails(p);tests++}
 try{
 await no(getDoc(doc(anon,'shared/key')));await no(getDoc(doc(x,'shared/key')));await no(getDoc(doc(un,'shared/key')));await no(getDoc(doc(pw,'shared/key')));await ok(getDoc(doc(a,'shared/key')));
+const wrapper=uid=>({version:1,author:uid,salt:'A'.repeat(22),iv:'A'.repeat(16),cipher:'A'.repeat(64),updatedAt:serverTimestamp()});
+await no(setDoc(doc(a,'shared/passphrase'),wrapper('alice')));
 await no(setDoc(doc(x,'shared/key'),data('outsider')));await no(setDoc(doc(a,'events/prekey'),data('alice')));
 await no(setDoc(doc(a,'shared/key'),data('bob')));await ok(setDoc(doc(a,'shared/key'),data('alice')));await ok(getDoc(doc(b,'shared/key')));await no(setDoc(doc(b,'shared/key'),data('bob')));await no(deleteDoc(doc(a,'shared/key')));
 await no(getDocs(collection(x,'moods')));await ok(setDoc(doc(a,'moods/alice'),data('alice')));await ok(setDoc(doc(b,'moods/bob'),data('bob')));await ok(getDocs(collection(a,'moods')));await no(setDoc(doc(a,'moods/bob'),data('alice')));await no(updateDoc(doc(a,'moods/alice'),{cipher:'A'.repeat(70000),updatedAt:serverTimestamp()}));await no(updateDoc(doc(a,'moods/alice'),{extra:'plaintext',updatedAt:serverTimestamp()}));await no(updateDoc(doc(a,'moods/alice'),{author:'bob',updatedAt:serverTimestamp()}));await no(updateDoc(doc(a,'moods/alice'),{iv:123,updatedAt:serverTimestamp()}));await ok(setDoc(doc(a,'moods/alice'),data('alice')));
 await ok(setDoc(doc(a,'events/m1'),data('alice')));await no(setDoc(doc(b,'events/m2'),data('alice')));await ok(getDocs(query(collection(b,'events'),orderBy('updatedAt','desc'),limit(150))));await no(getDocs(collection(x,'events')));await no(updateDoc(doc(a,'events/m1'),{cipher:'B'.repeat(44),updatedAt:serverTimestamp()}));await no(deleteDoc(doc(b,'events/m1')));await ok(deleteDoc(doc(a,'events/m1')));
 await ok(setDoc(doc(a,'shared/garden'),data('alice')));await ok(setDoc(doc(b,'shared/garden'),data('bob')));await no(setDoc(doc(x,'shared/garden'),data('outsider')));await no(updateDoc(doc(b,'shared/garden'),{cipher:9,updatedAt:serverTimestamp()}));await no(deleteDoc(doc(a,'shared/garden')));await no(setDoc(doc(a,'users/alice'),{admin:true}));
+await ok(setDoc(doc(a,'shared/passphrase'),wrapper('alice')));
+await ok(getDoc(doc(b,'shared/passphrase')));await no(getDoc(doc(x,'shared/passphrase')));await no(getDoc(doc(anon,'shared/passphrase')));await no(getDocs(collection(a,'shared')));
+await no(setDoc(doc(x,'shared/passphrase'),wrapper('outsider')));await no(setDoc(doc(b,'shared/passphrase'),wrapper('alice')));
+await no(updateDoc(doc(a,'shared/passphrase'),{version:2,updatedAt:serverTimestamp()}));await no(updateDoc(doc(a,'shared/passphrase'),{salt:'short',updatedAt:serverTimestamp()}));await no(updateDoc(doc(a,'shared/passphrase'),{cipher:'A'.repeat(65000),updatedAt:serverTimestamp()}));await no(updateDoc(doc(a,'shared/passphrase'),{cipher:42,updatedAt:serverTimestamp()}));await no(updateDoc(doc(a,'shared/passphrase'),{phrase:'plaintext-not-allowed',updatedAt:serverTimestamp()}));await no(deleteDoc(doc(a,'shared/passphrase')));
+await ok(setDoc(doc(b,'shared/passphrase'),wrapper('bob')));await ok(getDoc(doc(a,'shared/passphrase')));await no(updateDoc(doc(b,'shared/key'),data('bob')));
 const attentionKey=await importKey(newKey()), payload=attentionEvent('gratitude','Merci pour ton aide.');
 const encrypted={author:'alice',...await seal(attentionKey,'events/attention','alice',payload),updatedAt:serverTimestamp()};
 await ok(setDoc(doc(a,'events/attention'),encrypted));

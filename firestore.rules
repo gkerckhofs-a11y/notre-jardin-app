@@ -2,6 +2,9 @@ rules_version = '2';
 // Shared encrypted envelopes only. key: immutable check; garden: mutable encrypted
 // state; moods: owner-only update; events: immutable, owner-only deletion.
 // No plaintext message, email, profile, secret key or emotional state saved in docs.
+// shared/passphrase: shared recovery-key wrapper, version 1 (PBKDF2-SHA256/600k, AES-GCM).
+// author = last authorized writer; salt 16 bytes, iv 12 bytes, cipher 48 bytes, base64url.
+// The immutable shared/key verifier remains unchanged. Both partners may replace the wrapper.
 // Roles are limited to the two independently verified Google account emails.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -32,6 +35,20 @@ service cloud.firestore {
       allow get: if allowed();
       allow create: if allowed() && uidUnchanged() && validCipher(request.resource.data);
       allow update, delete, list: if false;
+    }
+    function validPhraseWrapper(d) {
+      return d.keys().hasAll(['version','author','salt','iv','cipher','updatedAt']) &&
+        d.keys().hasOnly(['version','author','salt','iv','cipher','updatedAt']) &&
+        d.version == 1 && d.author is string && d.author.size() > 0 && d.author.size() <= 128 &&
+        d.salt is string && d.salt.size() == 22 && d.salt.matches('^[A-Za-z0-9_-]+$') &&
+        d.iv is string && d.iv.size() == 16 && d.iv.matches('^[A-Za-z0-9_-]+$') &&
+        d.cipher is string && d.cipher.size() == 64 && d.cipher.matches('^[A-Za-z0-9_-]+$') &&
+        d.updatedAt is timestamp && d.updatedAt == request.time;
+    }
+    match /shared/passphrase {
+      allow get: if allowed();
+      allow create, update: if allowed() && hasKey() && uidUnchanged() && validPhraseWrapper(request.resource.data);
+      allow delete, list: if false;
     }
     match /shared/garden {
       allow get: if allowed();

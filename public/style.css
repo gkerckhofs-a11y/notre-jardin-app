@@ -19,3 +19,16 @@
 .library-panel p{line-height:1.55}.library-panel h3{margin-top:12px}.library-source{color:#405f4c;display:inline-block;font-size:13px;margin:8px 0;text-decoration:underline}
 .library-answers{display:grid;gap:8px;margin:12px 0}.library-answers button{text-align:left;white-space:normal}.library-answers .library-correct{background:#e5efdf;border-color:#789070;color:#2d5935;opacity:1}.library-feedback{padding:10px 12px;background:#f0f3e7;border-radius:10px}
 .library-entry{border-bottom:1px solid #e1e5d9;padding:12px 0;overflow-wrap:anywhere}.library-entry p{white-space:pre-wrap}.library-entry .link{margin-left:10px}
+
+/* Le Boudoir : rose poudrée et prune, dans le style du Jardin. */
+.boudoir-hero{background:linear-gradient(115deg,#f7e6e5,#f4e3db);color:#553e46}
+.boudoir-hero img{filter:drop-shadow(0 6px 12px #a36d7d30)}
+.boudoir-tabs button.active{background:#f3e4e6;color:#754651}
+.boudoir-categories{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.boudoir-categories button{padding:9px 12px}.boudoir-categories .selected{background:#f1dfe3;border-color:#b98591;color:#754651}
+.boudoir-card{padding:22px 18px;margin:14px 0;border:1px solid #e8d2d7;border-radius:20px;background:linear-gradient(140deg,#fdf5f4,#f6ece6);text-align:left}
+.boudoir-symbol{display:block;color:#a86a7a;font-size:36px;line-height:1.05;margin-bottom:10px}
+.boudoir-card h2{color:#754651;font-size:clamp(23px,5vw,29px);margin:7px 0}
+.boudoir-panel p{line-height:1.55}.boudoir-panel .primary{background:#8c5365}.boudoir-panel .primary:hover{background:#724353}
+.boudoir-panel textarea{margin-bottom:12px}.boudoir-panel .refuge-note{white-space:pre-wrap;overflow-wrap:anywhere}
+.boudoir-remove{display:block;margin-left:auto;font-size:12px;padding:4px 0}
