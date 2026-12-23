@@ -1,4 +1,6 @@
 import './build.mjs';
+import {execFileSync} from 'node:child_process';
+execFileSync(process.execPath,['tests/flows.mjs'],{env:{...process.env,TEST_LOVEGARDEN:'1'},stdio:'inherit'});
 import {invoke} from './test.mjs';
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
 import {doc,getDoc,setDoc,collection,getDocs,serverTimestamp} from 'firebase/firestore';

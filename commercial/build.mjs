@@ -1,3 +1,4 @@
+import {plants} from '../src/garden17.mjs';
 import {build} from 'esbuild';
 import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises';
 const env=process.env;
@@ -6,13 +7,19 @@ if(cfg && (!/^lovegarden-[a-z0-9-]+$/.test(cfg.projectId)||!cfg.apiKey||!cfg.app
  cfg.authDomain!==cfg.projectId+'.firebaseapp.com'))throw Error('Use a dedicated LoveGarden project');
 const config=cfg||{projectId:'demo-lovegarden',apiKey:'demo',appId:'demo',authDomain:'demo-lovegarden.firebaseapp.com'};
 const out='commercial/dist';
-for(const dir of ['public','functions'])await mkdir(out+'/'+dir,{recursive:true});
-for(const f of ['icon-192.png','icon-512.png','style.css'])await copyFile('public/'+f,out+'/public/'+f);
+for(const dir of ['public/plants','functions'])await mkdir(out+'/'+dir,{recursive:true});
+for(const id of ['ground','rose','wildflowers','maple','oak','bench','pond','lavender','pergola','greenhouse',...Object.keys(plants)]){
+ const file='public/plants/'+id+'.webp';
+ await copyFile(file,out+'/'+file);
+}
+for(const f of ['garden.jpg','icon-192.png','icon-512.png','style.css'])await copyFile('public/'+f,out+'/public/'+f);
 const brand=s=>s.replaceAll('Notre Jardin','LoveGarden');
 for(const f of ['index.html','manifest.webmanifest']){
  const source=brand(await readFile('public/'+f,'utf8'))
  .replace('Version 2.0 · Espace privé','2.1 · Le Ludificateur')
  .replace('<button class="round" data-go="settings" aria-label="Réglages">⚙</button>','<div style="display:flex;gap:4px;align-items:center"><button id="couple" class="secondary" hidden>Mon couple</button><button class="round" data-go="settings" aria-label="Réglages">⚙</button></div>')
+ .replace(/<link rel="apple-touch-icon"[^>]+>|<meta name="apple-mobile-web-app-capable"[^>]+>/g,'')
+ .replace('</head>','<style>#couple[hidden]{display:none}#account{max-height:85dvh;overflow:auto}#account .actions{flex-wrap:wrap}header:has(#couple[hidden]) .round{display:none}@media(max-width:440px){header{flex-wrap:wrap;gap:8px}#couple{padding:9px;font-size:13px}}</style></head>')
  .replace('<body>','<body><dialog id="account"></dialog>')
  .replace('connected.js?v=200','lovegarden.js');
  await writeFile(out+'/public/'+f,source);
