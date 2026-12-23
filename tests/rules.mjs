@@ -45,3 +45,4 @@ await no(deleteDoc(doc(b,'pushDevices/alice')));
 await ok(deleteDoc(doc(a,'pushDevices/alice')));
 console.log('PASS '+tests+' authorization and validation checks');
 }finally{await env.cleanup()}
+await import('../commercial/emulator.mjs');
