@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' version '8.13.2' }
+def projectId = providers.gradleProperty('loveGardenProject').getOrElse('lovegarden-demo')
+if (!(projectId ==~ /lovegarden-[a-z0-9-]+/)) throw new GradleException('Dedicated project required')
+android {
+    namespace 'be.leludificateur.lovegarden'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'be.leludificateur.lovegarden'
+        minSdk 30
+        targetSdk 36
+        versionCode 22
+        versionName '2.2'
+        buildConfigField 'String', 'PROJECT', '"'+projectId+'"'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'com.android.billingclient:billing:9.2.1' }
+dependencies { implementation platform('org.jetbrains.kotlin:kotlin-bom:1.9.25') }
+dependencies { testImplementation 'junit:junit:4.13.2' }
