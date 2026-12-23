@@ -6,7 +6,7 @@ import {aiEvent,validAiResult} from './ai-data.mjs';
 import {initializeApp} from 'firebase/app';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,browserLocalPersistence,setPersistence} from 'firebase/auth';
 import {getFirestore,doc,collection,onSnapshot,getDocFromServer,query,orderBy,limit,runTransaction,setDoc,deleteDoc,serverTimestamp} from 'firebase/firestore';
-import {newKey,importKey,seal,open,validPhrase,wrapRecovery,unwrapRecovery} from './crypto.mjs';
+import {newKey,importKey,seal as encrypt,open as decrypt,validPhrase,wrapRecovery,unwrapRecovery} from './crypto.mjs';
 import {attentions,attentionEvent,safeEvent,receivedAttentions} from './attentions.mjs';
 import {stages,progress,localDay,bothSunny,rewardSun,decodeIndividually,notificationAllowed,recentIncoming} from './experience.mjs';
 import {invitationKinds,exercises,questions,inviteEvent,replyEvent,invitations,allowedActions} from './refuge.mjs';
@@ -73,7 +73,7 @@ function reset20(){
  personal=blankProfile();prefsDraft='';profileReady=false;roundDraft='';roundTarget='';roundPreview=null;roundBusy=false;roundTopic='';roundError='';
 }
 async function loadPersonal(){
- const k=key,uid=user.uid,path='personal20/'+uid,epoch=generation;
+ const k=key,uid=user.uid,path=prefix+'personal20/'+uid,epoch=generation;
  try{
   const raw=localStorage.getItem(path),value=raw?await open(k,path,JSON.parse(raw)):blankProfile();
   if(epoch!==generation||k!==key)return;
@@ -82,7 +82,7 @@ async function loadPersonal(){
 }
 async function savePersonal(next){
  if(!profileReady)throw Error('Mémoire indisponible');
- const uid=user.uid,k=key,path='personal20/'+uid,epoch=generation,clean=profileOf(next);
+ const uid=user.uid,k=key,path=prefix+'personal20/'+uid,epoch=generation,clean=profileOf(next);
  const payload={author:uid,...await seal(k,path,uid,clean)};
  if(epoch!==generation||key!==k)return;
  localStorage.setItem(path,JSON.stringify(payload));personal=clean;renderSynced()
@@ -134,7 +134,12 @@ async function runRound(id){
  finally{if(epoch===generation){roundBusy=false;render()}}
 }
 function lock(){reset20();guideSessions.clear();subject='';menuOpen=false;freshThread=false;generation++;eventEpoch++;eventUnsub?.();eventUnsub=null;subs.forEach(u=>u());subs=[];key=null;recoveryCode='';phraseDraft='';phraseConfirm='';phraseConfigured=false;phraseStatus='';phraseSaving=false;phraseVisible=false;generated='';events=[];weather=[];garden=initial();zone=0;roomHome=true;topicDraft='';eventsServer=false;careFingerprint='';clearTimeout(careTimer);note='';draft='';memDraft='';roomDrafts={};refuge=newRefugeState();library=newLibraryState();guides=newGuides();guideOpen=false;boudoir=newBoudoirState();historyLimit=150;hasMore=false;latestIncoming=0;eventIssue='';moodIssue='';gardenIssue='';weatherServer=false;notice='';attentionType=null;attentionNote='';seenAttentions.clear();attentionBaseline=false;clearTimeout(timer);$('#toast').classList.remove('visible');$('#toast').textContent='';picked=null;plot=null;selectedMood=null;selectedLove=null;selectedNeed=5;connected=false;stage=user?'locked':'signin';render()}
-const ref=(p)=>doc(db,p);
+const tenant=typeof __LOVEGARDEN__!=='undefined' && __LOVEGARDEN__ ? window.loveGardenSession : null;
+const prefix=tenant?'gardens/'+tenant.gardenId+'/':'';
+const scoped=p=>p.startsWith(prefix)?p:prefix+p;
+const ref=p=>doc(db,scoped(p));
+const seal=(k,p,...args)=>encrypt(k,scoped(p),...args);
+const open=(k,p,...args)=>decrypt(k,scoped(p),...args);
 async function envelope(p,value,keyArg=key){const author=user.uid;return {author,...await seal(keyArg,p,author,value),updatedAt:serverTimestamp()}}
 async function withBusy(fn){if(busy)return;busy=true;try{await fn()}catch(e){let code=e?.code||'';toast(code.includes('permission-denied')?'Accès non autorisé ou données non ouvertes.':code.includes('unavailable')?'Connexion indisponible. Réessaie en ligne.':e.message?.startsWith('La clé')?e.message:'Impossible de terminer cette action. Vérifie la clé et la connexion.')}finally{busy=false}}
 function nameOf(uid){return uid===user?.uid?'Moi':'Mon partenaire'}
@@ -197,24 +202,24 @@ async function savePhrase(){
 function phraseWordCount(value){return value.trim().split(/\s+/u).filter(w=>/[\p{L}\p{N}]/u.test(w)).length}
 function startEvents(){eventUnsub?.();const epoch=generation,revision=++eventEpoch,k=key;let serial=0;
  const alive=()=>epoch===generation&&revision===eventEpoch&&key===k;
- eventUnsub=onSnapshot(query(collection(db,'events'),orderBy('updatedAt','desc'),limit(historyLimit)),{includeMetadataChanges:true},async snap=>{const seq=++serial;
+ eventUnsub=onSnapshot(query(collection(db,scoped('events')),orderBy('updatedAt','desc'),limit(historyLimit)),{includeMetadataChanges:true},async snap=>{const seq=++serial;
  const {values,invalid}=await decodeIndividually(snap.docs,async d=>({...safeEvent(await open(k,d.ref.path,d.data()),rooms),id:d.id,uid:d.data().author,date:d.data().updatedAt?.toDate()}));
  if(!alive()||seq!==serial)return;events=values;eventsServer=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites;queueCare();const currentInvites=invitations(events);refuge.pending=refuge.pending.filter(id=>{const current=currentInvites.find(i=>i.id===id);if(!current||allowedActions(current,user.uid).includes(refuge.pendingActions[id]))return true;delete refuge.pendingActions[id];return false});const currentDesires=desireInvitations(events);boudoir.pending=boudoir.pending.filter(id=>{const current=currentDesires.find(i=>i.id===id);if(!current||desireActions(current,user.uid).includes(boudoir.pendingActions[id]))return true;delete boudoir.pendingActions[id];return false});hasMore=snap.docs.length===historyLimit;connected=!snap.metadata.fromCache;eventIssue=invalid?'Certains échanges illisibles ont été ignorés. Les autres restent accessibles.':'';notice='';if(!snap.metadata.fromCache){const incoming=recentIncoming(values,user.uid,seenAttentions,attentionBaseline,latestIncoming);latestIncoming=values.reduce((max,e)=>Math.max(max,e.date?.getTime()||0),latestIncoming);attentionBaseline=true;if(incoming.length)showIncoming()}renderSynced();
  },()=>{if(alive()){connected=false;eventIssue='Synchronisation des échanges interrompue.';renderSynced()}})}
 function startSync(){const epoch=++generation,k=key;subs.forEach(u=>u());let moodRevision=0,gardenRevision=0;const alive=()=>epoch===generation&&key===k;
- loadPersonal();startEvents();subs=[onSnapshot(ref('shared/passphrase'),s=>{if(alive()){phraseConfigured=s.exists();renderSynced()}},()=>{}),onSnapshot(collection(db,'moods'),{includeMetadataChanges:true},async snap=>{const seq=++moodRevision;const {values,invalid}=await decodeIndividually(snap.docs,async d=>({...safeMood(await open(k,d.ref.path,d.data())),uid:d.id,date:d.data().updatedAt?.toDate()}));if(!alive()||seq!==moodRevision)return;weather=values;weatherServer=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites&&!invalid;moodIssue=invalid?'Une météo illisible a été ignorée.':'';renderSynced();if(weatherServer){maybeSun();queueCare()}},()=>{if(alive()){weatherServer=false;moodIssue='Synchronisation des météos interrompue.';renderSynced()}}),
+ loadPersonal();startEvents();subs=[onSnapshot(ref('shared/passphrase'),s=>{if(alive()){phraseConfigured=s.exists();renderSynced()}},()=>{}),onSnapshot(collection(db,scoped('moods')),{includeMetadataChanges:true},async snap=>{const seq=++moodRevision;const {values,invalid}=await decodeIndividually(snap.docs,async d=>({...safeMood(await open(k,d.ref.path,d.data())),uid:d.id,date:d.data().updatedAt?.toDate()}));if(!alive()||seq!==moodRevision)return;weather=values;weatherServer=!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites&&!invalid;moodIssue=invalid?'Une météo illisible a été ignorée.':'';renderSynced();if(weatherServer){maybeSun();queueCare()}},()=>{if(alive()){weatherServer=false;moodIssue='Synchronisation des météos interrompue.';renderSynced()}}),
  onSnapshot(ref('shared/garden17'),async s=>{const seq=++gardenRevision;try{const v=s.exists()?await open(k,s.ref.path,s.data()):null;if(!v){if(alive())queueCare();return;}if(!alive()||seq!==gardenRevision)return;garden=safeGarden(v);gardenIssue='';renderSynced()}catch{if(alive()&&seq===gardenRevision){gardenIssue='Le jardin ne peut pas être lu. Les échanges restent accessibles.';renderSynced()}}},()=>{if(alive()){gardenIssue='Synchronisation du jardin interrompue.';renderSynced()}})]}
 async function gardenTx(change){const r=ref('shared/garden17'),epoch=generation,k=key,uid=user.uid;
  const result=await runTransaction(db,async tx=>{const s=await tx.get(r);const legacy=s.exists()?null:await tx.get(ref('shared/garden'));if(epoch!==generation||key!==k||user?.uid!==uid)throw Error('Session expirée');
  const value=s.exists()?safeGarden(await open(k,r.path,s.data())):legacy?.exists()?safeGarden(await open(k,'shared/garden',legacy.data())):initial();
  const changed=change(value);const care=reconcile(value,eventsServer?events:[],weatherServer?weather:[]);
  if(!s.exists()||changed||care.changed){const data=await envelope(r.path,value,k);if(epoch!==generation||key!==k)throw Error('Session expirée');tx.set(r,data);
- if(care.unlocked.length){const e=doc(collection(db,'events'));tx.set(e,await envelope(e.path,{kind:'bloom',text:'Notre jardin accueille '+care.unlocked.map(id=>plants[id][0]).join(', ')},k));}}
+ if(care.unlocked.length){const e=doc(collection(db,scoped('events')));tx.set(e,await envelope(e.path,{kind:'bloom',text:'Notre jardin accueille '+care.unlocked.map(id=>plants[id][0]).join(', ')},k));}}
  return care.unlocked;});
  if(result?.length&&key===k)toast('🌱 Nouvelle découverte dans notre jardin !');}
 function queueCare(){if(!key)return;const fingerprint=JSON.stringify([localDay(),eventsServer?events.filter(e=>e.kind!=='bloom').map(e=>[e.id,e.date?.getTime()]):null,weatherServer?weather.map(e=>[e.uid,e.date?.getTime()]):null]);if(fingerprint===careFingerprint)return;clearTimeout(careTimer);const epoch=generation;careTimer=setTimeout(async()=>{if(!key||epoch!==generation)return;if(careQueued){queueCare();return}careQueued=true;careFingerprint=fingerprint;try{await gardenTx(()=>false)}catch{careFingerprint=''}finally{careQueued=false}},20)}
 let checkingSun=false;async function maybeSun(){const date=localDay();if(checkingSun||!key||!weatherServer||!bothSunny(weather,date))return;checkingSun=true;try{await gardenTx(g=>rewardSun(g,date))}catch{}finally{checkingSun=false}}
-async function addEvent(value){const r=doc(collection(db,'events'));await setDoc(r,await envelope(r.path,value));return r.id}
+async function addEvent(value){const r=doc(collection(db,scoped('events')));await setDoc(r,await envelope(r.path,value));return r.id}
 function renderGate(){let body=stage==='loading'?'<p>Connexion à Notre Jardin…</p>':stage==='signin'?'<h2>Votre jardin secret</h2><p>Connectez-vous avec votre compte Google autorisé pour retrouver votre jardin.</p><div class="actions"><button class="primary" data-act="login">Se connecter avec Google</button></div>':stage==='checking'?'<p>Vérification de votre accès…</p>':stage==='denied'?'<h2>Accès non ouvert</h2><p>Ce compte n’est pas autorisé, ou les règles de sécurité ne sont pas encore déployées.</p><div class="actions"><button class="secondary" data-act="logout">Changer de compte</button></div>':generated?'<h2>Conservez votre clé à deux</h2><p>Cette clé aléatoire est votre clé de secours. Copiez-la dans un gestionnaire de mots de passe et partagez-la directement avec votre partenaire par un moyen sûr. Ensuite, vous pourrez choisir votre phrase secrète dans Moi.</p><input id="generated" readonly value="'+esc(generated)+'"><div class="actions"><button class="primary" data-act="copyKey">Copier la clé</button><button class="secondary" data-act="finishKey">J’ai conservé la clé</button></div>':hasCheck?'<h2>Ouvrir votre jardin</h2><p>Saisissez votre phrase secrète commune ou votre clé de secours. Si aucune phrase n’a encore été choisie, utilisez la clé de secours.</p><label for="key">Phrase secrète ou clé de secours</label><input id="key" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="400"><button type="button" class="link" id="key-show" data-act="key-show" aria-controls="key" aria-pressed="false">Afficher la phrase</button><div class="actions"><button class="primary" data-act="unlock-phrase">Ouvrir avec la phrase</button><button class="secondary" data-act="unlock">Ouvrir avec la clé de secours</button><button class="secondary" data-act="logout">Se déconnecter</button></div>':'<h2>Votre première clé privée</h2><p>Un seul de vous deux doit créer la clé. Cette clé sera nécessaire aux deux comptes. Ne la communiquez à personne d’autre.</p><div class="actions"><button class="primary" data-act="createKey">Créer notre clé</button><button class="secondary" data-act="refreshKey">Vérifier si la clé existe</button><button class="secondary" data-act="logout">Se déconnecter</button></div>';
 $('#side').innerHTML='';$('#bottom').innerHTML='';$('#bottom').style.display='none';$('#view').innerHTML='<div class="hero"><div class="hero-inner"><div><h2>Notre jardin</h2><p>Un espace à nous deux.</p></div></div></div><div class="panel">'+body+'</div>';$('#page-title').textContent='Notre Jardin';}
 function nav(){for(let id of ['side','bottom'])$('#'+id).innerHTML=pages.map(([p,i,n])=>'<button data-go="'+p+'" class="'+(p===page||p==='home'&&page==='garden'||p==='settings'&&page==='memories'?'active':'')+'"><span class="ico">'+i+'</span>'+n+'</button>').join('');$('#bottom').style.removeProperty('display')}
@@ -335,7 +340,7 @@ if(a==='round-invite')return withBusy(async()=>{
 if(a==='prefs-save')return withBusy(async()=>{await savePersonal({...personal,prefs:prefsDraft.trim()});toast('Préférences enregistrées sur cet appareil.')});
 if(a==='prefs-track')return withBusy(async()=>{if(personal.tracking&&!confirm('Arrêter et supprimer les relevés locaux ?'))return;await savePersonal({...personal,tracking:!personal.tracking,days:{}})});
 if(a==='prefs-tips')return withBusy(()=>savePersonal({...personal,tips:!personal.tips}));
-if(a==='prefs-clear'&&confirm('Effacer les préférences et relevés locaux de ce compte ?')){localStorage.removeItem('personal20/'+user.uid);personal=blankProfile();prefsDraft='';return render()}
+if(a==='prefs-clear'&&confirm('Effacer les préférences et relevés locaux de ce compte ?')){localStorage.removeItem(prefix+'personal20/'+user.uid);personal=blankProfile();prefsDraft='';return render()}
 if(a==='prefs-use')return appendContext(personal.prefs);
 if(a==='week-ask'||a==='mood-ask'){
  roomDrafts[draftKey()]=draft;room='refuge';subject='';draft=roomDrafts[room]||'';changeThread();roomHome=false;selectGuide();guideOpen=true;
@@ -422,6 +427,6 @@ case 'memory':case 'dream':return withBusy(async()=>{const text=memDraft.trim();
 case 'nextidea':idea=(idea+1)%ideas.length;return render();
 case 'keepidea':return withBusy(async()=>{await addEvent({kind:'dream',text:ideas[idea].join(' — ')});toast('Idée ajoutée aux projets.')});
 }});
-onAuthStateChanged(auth,async u=>{user=u;lock();if(!u)return;const epoch=generation;stage='checking';render();try{const check=await getDocFromServer(ref('shared/key'));if(epoch!==generation||user?.uid!==u.uid)return;hasCheck=check.exists();stage='locked';render()}catch{if(epoch===generation){stage='denied';render()}}});
+onAuthStateChanged(auth,async u=>{if(tenant && u?.uid!==tenant.uid)return location.reload();user=u;lock();if(!u)return;const epoch=generation;stage='checking';render();try{const check=await getDocFromServer(ref('shared/key'));if(epoch!==generation||user?.uid!==u.uid)return;hasCheck=check.exists();stage='locked';render()}catch{if(epoch===generation){stage='denied';render()}}});
 $('#date').textContent=new Intl.DateTimeFormat('fr-BE',{weekday:'long',day:'numeric',month:'long'}).format(new Date());render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
