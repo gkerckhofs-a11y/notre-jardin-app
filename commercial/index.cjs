@@ -20,3 +20,4 @@ exports.coupleAccess=onCall({region:'europe-west1',maxInstances:3},async req=>{
  }
  return result.invite?{invite:result.invite}:{};
 });
+Object.assign(exports,require('./play.cjs')(db));

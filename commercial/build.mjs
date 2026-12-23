@@ -16,7 +16,7 @@ for(const f of ['garden.jpg','icon-192.png','icon-512.png','style.css'])await co
 const brand=s=>s.replaceAll('Notre Jardin','LoveGarden');
 for(const f of ['index.html','manifest.webmanifest']){
  const source=brand(await readFile('public/'+f,'utf8'))
- .replace('Version 2.0 · Espace privé','2.1 · Le Ludificateur')
+ .replace('Version 2.0 · Espace privé','2.2 · Le Ludificateur')
  .replace('<button class="round" data-go="settings" aria-label="Réglages">⚙</button>','<div style="display:flex;gap:4px;align-items:center"><button id="couple" class="secondary" hidden>Mon couple</button><button class="round" data-go="settings" aria-label="Réglages">⚙</button></div>')
  .replace(/<link rel="apple-touch-icon"[^>]+>|<meta name="apple-mobile-web-app-capable"[^>]+>/g,'')
  .replace('</head>','<style>#couple[hidden]{display:none}#account{max-height:85dvh;overflow:auto}#account .actions{flex-wrap:wrap}header:has(#couple[hidden]) .round{display:none}@media(max-width:440px){header{flex-wrap:wrap;gap:8px}#couple{padding:9px;font-size:13px}}</style></head>')
@@ -25,10 +25,17 @@ for(const f of ['index.html','manifest.webmanifest']){
  await writeFile(out+'/public/'+f,source);
 }
 await build({entryPoints:['commercial/start.mjs'],bundle:true,format:'esm',minify:true,outfile:out+'/public/lovegarden.js',
- define:{__LOVEGARDEN__:'true',__FIREBASE_CONFIG__:JSON.stringify(config),__JARDIN_VAPID_KEY__:"''",__JARDIN_AI_ENABLED__:'false'},
+ define:{__PLAY_ENABLED__:JSON.stringify(!!cfg&&env.PLAY_ENABLED==='true'),__LOVEGARDEN__:'true',__FIREBASE_CONFIG__:JSON.stringify(config),__JARDIN_VAPID_KEY__:"''",__JARDIN_AI_ENABLED__:'false'},
  plugins:[{name:'lovegarden',setup(b){b.onLoad({filter:/[/\\]src[/\\].*\.(mjs|js)$/},async({path})=>({contents:brand(await readFile(path,'utf8'))}))}}]});
 await build({entryPoints:['src/push-sw.mjs'],bundle:true,format:'iife',minify:true,outfile:out+'/public/sw.js',define:{__FIREBASE_CONFIG__:JSON.stringify(config),__JARDIN_VAPID_KEY__:"''"}});
 for(const file of ['package.json','package-lock.json'])await copyFile('functions/'+file,out+'/functions/'+file);
-for(const file of ['index.cjs','membership.cjs'])await copyFile('commercial/'+file,out+'/functions/'+file);
+for(const file of ['index.cjs','membership.cjs','play.cjs','billing.cjs'])await copyFile('commercial/'+file,out+'/functions/'+file);
 await copyFile('commercial/firestore.rules',out+'/firestore.rules');
 await writeFile(out+'/firebase.json',JSON.stringify({hosting:{public:'public',headers:[{source:'**',headers:[{key:'Cache-Control',value:'no-store'},{key:'Referrer-Policy',value:'no-referrer'}]}]},firestore:{rules:'firestore.rules'},functions:[{source:'functions',codebase:'lovegarden'}]}));
+
+for(const name of ['package.json','package-lock.json']){
+ const path=out+'/functions/'+name;
+ const json=JSON.parse(await readFile(path,'utf8'));
+ (json.packages?.['']||json).dependencies['google-auth-library']='11.4.1';
+ await writeFile(path,JSON.stringify(json,null,2));
+}

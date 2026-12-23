@@ -1,4 +1,6 @@
 import './build.mjs';
+import {testBilling} from './billing-test.mjs';
+import {status} from './billing.cjs';
 import {execFileSync} from 'node:child_process';
 execFileSync(process.execPath,['tests/flows.mjs'],{env:{...process.env,TEST_LOVEGARDEN:'1'},stdio:'inherit'});
 import {invoke} from './test.mjs';
@@ -35,7 +37,16 @@ try{
  await assertFails(getDoc(doc(x,'profiles/a')));
  await assertFails(setDoc(doc(x,'profiles/x'),id));
  await assertFails(setDoc(doc(a,'gardens/'+id.gardenId),{plan:'premium'}));
+ const partnerId=results[0].status==='fulfilled'?'b':'c';
+ const payer=await testBilling(db,partnerId);
+ await assertFails(getDoc(doc(a,'buyers/a')));
+ await assertFails(setDoc(doc(a,'buyers/a'),{active:true}));
  await invoke(db,'a','leave',id);
+ assert.equal((await status(db,partnerId)).active,payer===partnerId);
+ await assert.rejects(status(db,'a'));
+ await invoke(db,'a','create');
+ assert.equal((await status(db,'a')).active,payer==='a');
+ console.log('PASS LoveGarden billing after separation');
  await assertFails(getDoc(doc(a,root+'events/e')));
  await assertSucceeds(getDoc(doc(partner,root+'events/e')));
  console.log('PASS LoveGarden Firestore rules and concurrent join');
