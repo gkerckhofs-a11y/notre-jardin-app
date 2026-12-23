@@ -34,6 +34,7 @@ export async function testBilling(db,partner){
  assert.equal((await status(db,other)).active,false);
  await sync(db,api,token,account,now);await sync(db,api,token,account,now);
  assert.equal(acks,1);
+ await assert.rejects(resolve(db,ticket,now));
  assert.equal((await status(db,payer)).mine,true);
  assert.equal((await status(db,other)).mine,false);
  assert.equal((await status(db,'x')).active,false);
@@ -44,6 +45,8 @@ export async function testBilling(db,partner){
  assert.equal((await status(db,other,null,now+3600001)).active,false);
  data.subscriptionState='SUBSCRIPTION_STATE_ON_HOLD';await sync(db,api,token);
  assert.equal((await status(db,other)).active,false);
+ assert.equal((await status(db,other)).blocked,true);
+ await assert.rejects(status(db,other,'annual'));
  const replacement={...fixture(account,'annual'),linkedPurchaseToken:token};
  await sync(db,{get:async()=>replacement,ack:async()=>{}},'new-token',account);
  assert.equal((await status(db,other)).plan,'annual');
@@ -51,3 +54,12 @@ export async function testBilling(db,partner){
  console.log('PASS LoveGarden concurrent checkout, verified sharing, retry, restore, hold and replacement');
  return payer;
 }
+import {display,intent} from './premium.mjs';
+assert.throws(()=>intent('invalid#Intent'));
+assert(intent(id).includes('package=be.leludificateur.lovegarden;'));
+assert(display({active:false}).includes('39,99 €'));
+assert(display({active:false}).includes('3,99 €'));
+assert(!display({...purchase(fixture(id),now),mine:false}).includes('3,99 €'));
+assert(display({...purchase(fixture(id),now),mine:true}).includes('Gérer ou résilier'));
+assert(display({...purchase(fixture(id),now),mine:false}).includes('partenaire'));
+console.log('PASS LoveGarden buyer and partner screens');

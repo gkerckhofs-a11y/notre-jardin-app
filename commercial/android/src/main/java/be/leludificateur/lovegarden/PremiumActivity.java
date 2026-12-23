@@ -86,13 +86,12 @@ public final class PremiumActivity extends Activity implements PurchasesUpdatedL
                     var offers=product.getSubscriptionOfferDetails();
                     if(offers==null)continue;
                     for(var offer:offers){
-                        if(!plan.equals(offer.getBasePlanId())||offer.getOfferId()!=null)continue;
+
                         var phases=offer.getPricingPhases().getPricingPhaseList();
                         if(phases.size()!=1)continue;
                         var price=phases.get(0);
                         boolean monthly=plan.equals("monthly");
-                        if(!(monthly?"P1M":"P1Y").equals(price.getBillingPeriod())||!"EUR".equals(price.getPriceCurrencyCode())
-                            ||price.getPriceAmountMicros()!=(monthly?3990000L:39990000L))continue;
+                        if(!OfferPolicy.accepts(plan,offer.getBasePlanId(),offer.getOfferId(),price.getPriceCurrencyCode(),price.getBillingPeriod(),price.getPriceAmountMicros()))continue;
                         status.setText(price.getFormattedPrice()+(monthly?" par mois":" par an")+" pour deux. Renouvellement automatique jusqu’à résiliation dans Google Play.");
                         buy.setEnabled(true);
                         buy.setOnClickListener(v->{

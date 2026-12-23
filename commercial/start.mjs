@@ -1,3 +1,4 @@
+import {display,intent,manage} from './premium.mjs';
 import {initializeApp} from 'firebase/app';
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,reauthenticateWithPopup,signOut} from 'firebase/auth';
 import {getFirestore,doc,onSnapshot,getDocFromServer} from 'firebase/firestore';
@@ -10,7 +11,9 @@ const invite=new URLSearchParams(location.hash.slice(1)).get('invite');
 if(invite)history.replaceState(null,'',location.pathname);
 let user,gardenId,busy=false,link='';
 const button=(id,label,style='secondary')=>'<button class="'+style+'" data-lg="'+id+'">'+label+'</button>';
-const offers='<details class="panel"><summary>Gratuit et Premium</summary><p>La bêta est gratuite. Premium est prévu à 3,99 € par mois ou 39,99 € par an pour le couple. Aucun paiement pendant la bêta.</p></details>';
+const enabled=__PLAY_ENABLED__;
+const premium=httpsCallable(getFunctions(app,'europe-west1'),'gardenPremium');
+const offers=enabled?'<p>Gratuit ou Premium pour deux · 3,99 €/mois ou 39,99 €/an.</p>':'<details class="panel"><summary>Gratuit et Premium</summary><p>La bêta est gratuite. Premium est prévu à 3,99 € par mois ou 39,99 € par an pour le couple. Aucun paiement pendant la bêta.</p></details>';
 function page(title,body){
  view.innerHTML='<section class="hero"><div class="hero-inner"><div><small>LE LUDIFICATEUR</small><h2>'+title+'</h2><p>Un espace à nous deux.</p></div></div></section><section class="panel">'+body+'<p role="status" id="notice"></p></section>'+offers;
 }
@@ -23,15 +26,25 @@ function welcome(){
  page(invite?'Rejoindre le jardin':'Planter à deux',
  '<p>Choisis ton pays de résidence.</p><select aria-label="Pays" id="country"><option value="">Pays</option><option value="BE">Belgique</option><option value="FR">France</option></select><p><label><input id="adult" style="width:auto" type="checkbox"> J’ai au moins 18 ans.</label></p>'+
  (invite?'<p>Accepte seulement si tu connais la personne qui t’a envoyé le lien. Demande-lui la phrase commune séparément.</p>':'<p>Tu as reçu une invitation ? Ouvre son lien sur ce téléphone au lieu de créer un second jardin.</p>')+
- '<div class="actions">'+(invite?button('join','Accepter l’invitation','primary')+button('reset','Ignorer'):button('create','Créer notre jardin','primary'))+button('logout','Changer de compte')+button('delete','Supprimer mon compte')+'</div>');
+ '<div class="actions">'+(invite?button('join','Accepter l’invitation','primary')+button('reset','Ignorer'):button('create','Créer notre jardin','primary'))+button('logout','Changer de compte')+(enabled?'<a href="'+manage+'" rel="noopener" target="_blank">Gérer mon abonnement</a>':'')+button('delete','Supprimer mon compte')+'</div>');
 }
+async function refresh(){
+ const area=$('#premium');
+ if(!enabled||!area)return;
+ try{
+  const result=(await premium({})).data;
+  area.innerHTML=display(result);
+ }catch{area.innerHTML='<p>Abonnement indisponible.</p>'+button('refresh','Réessayer')}
+}
+window.addEventListener('focus',()=>{if(panel.open)refresh()});
+document.addEventListener('visibilitychange',()=>{if(panel.open&&!document.hidden)refresh()});
 async function account(){
  const g=(await getDocFromServer(doc(db,'gardens',gardenId))).data();
  panel.innerHTML='<h2>Mon couple</h2>'+
- (g.sealed?'<p>Jardin fermé aux invitations après une séparation. Pour recommencer, quitte ce jardin.</p>':g.partner?'<p>Deux comptes associés · Offre gratuite</p>':
+ (g.sealed?'<p>Jardin fermé aux invitations après une séparation. Pour recommencer, quitte ce jardin.</p>':g.partner?'<p>Deux comptes associés</p>':
  '<p>Après avoir créé ta clé, envoie un lien privé. Il expire dans 24 h et ne fonctionne qu’une fois. Transmets la phrase commune séparément.</p><div class="actions">'+button('invite','Nouveau lien','primary')+button('cancel','Révoquer le lien')+'</div><div id="sharing"></div>')+
- '<p role="status"></p>'+offers+'<div class="actions">'+button('leave','Quitter le jardin')+button('delete','Supprimer mon compte')+button('close','Fermer')+'</div>';
- panel.showModal();
+ '<p role="status"></p>'+(enabled?'<section id="premium">Vérification de l’abonnement…</section>':offers)+'<div class="actions">'+button('leave','Quitter le jardin')+button('delete','Supprimer mon compte')+button('close','Fermer')+'</div>';
+ panel.showModal();await refresh();
 }
 menu.onclick=()=>account().catch(failure);
 panel.onclose=()=>{link='';panel.innerHTML=''};
@@ -40,6 +53,20 @@ document.addEventListener('click',async e=>{
  if(!action||busy)return;
  busy=true;
  try{
+  if(enabled&&action==='refresh')return await refresh();
+  if(enabled&&['monthly','annual','restore'].includes(action)){
+   const box=$('#checkout');
+   box.textContent='Préparation de Google Play…';
+   try{
+    const response=await premium({plan:action});
+    const a=document.createElement('a');a.href=intent(response.data.ticket);
+    a.className='primary';a.textContent='Ouvrir LoveGarden sur Android';
+    box.replaceChildren(a,document.createElement('br'),'Application Android requise. Lien valable 10 minutes.');
+   }catch(e){
+    box.textContent=e.message==='busy'?'Ton partenaire a déjà lancé un achat. Réessaie dans dix minutes.':e.message==='subscribed'?'Premium déjà actif. Actualise ton accès.':'Achat indisponible. Réessaie plus tard.';
+   }
+   return;
+  }
   if(action==='login')return await signInWithPopup(auth,provider);
   if(action==='logout')return await signOut(auth);
   if(action==='close')return panel.close();
@@ -57,6 +84,7 @@ document.addEventListener('click',async e=>{
    await call({action,invite,country:$('#country').value,adult:true});return location.reload();
   }
   if(action==='leave'||action==='delete'){
+   if(enabled&&!confirm('Quitter le jardin ou supprimer ton compte ne résilie pas un abonnement Google Play. Si tu paies, pense à le gérer dans Google Play. Continuer ?'))return;
    if(!confirm((action==='leave'?'Quitter définitivement le jardin ?':'Supprimer définitivement ton compte LoveGarden ?')+
     (gardenId?' Tu perdras ton accès. Ton partenaire gardera les échanges partagés, sans pouvoir inviter quelqu’un d’autre. Si tu es la dernière personne, tout le jardin sera supprimé.':'')))return;
    if(action==='delete')await reauthenticateWithPopup(user,provider);

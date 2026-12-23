@@ -16,7 +16,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - run: gradle -p commercial/android assembleDebug --no-daemon
+      - run: gradle -p commercial/android assembleDebug testDebugUnitTest --no-daemon
   backend:
     runs-on: ubuntu-latest
     steps:

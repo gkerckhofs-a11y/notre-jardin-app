@@ -29,7 +29,7 @@ async function membership(db,auth,data,now=Date.now()){
    check(!current && adult===true && ['BE','FR'].includes(country));
    if(action==='create'){
     const garden=db.collection('gardens').doc();
-    tx.create(garden,{owner:uid,partner:null,sealed:false,plan:'free'});
+    tx.create(garden,{owner:uid,partner:null,sealed:false});
     tx.create(profile,{gardenId:garden.id,country});
     return {gardenId:garden.id};
    }

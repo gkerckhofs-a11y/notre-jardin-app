@@ -1,6 +1,6 @@
-# LoveGarden 2.1 · Le Ludificateur
+# LoveGarden 2.2 · Le Ludificateur
 
-Bêta web installable destinée à Android. Interface en français, inscription déclarative Belgique et France, à partir de 18 ans. Le choix du pays ne remplace pas la configuration des pays de diffusion sur Google Play. Gratuit pendant les tests. Les montants Premium de 3,99 € par mois et 39,99 € par an pour deux sont indicatifs. Aucun achat ni abonnement actif.
+Bêta web installable destinée à Android. Interface en français, inscription déclarative Belgique et France, à partir de 18 ans. Le choix du pays ne remplace pas la configuration des pays de diffusion sur Google Play. Gratuit pendant les tests. Les montants Premium de 3,99 € par mois et 39,99 € par an pour deux sont indicatifs. Paiements désactivés par défaut. Voir [le protocole Google Play](PLAY.md) avant activation.
 
 ## Vérification depuis la racine
 
